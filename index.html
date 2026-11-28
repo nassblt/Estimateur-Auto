@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b3a8c"><link rel="icon" type="image/png" href="favicon-64.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body><title>Estimateur Auto</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b3a8c"><link rel="icon" type="image/png" href="icon-512.png"><link rel="apple-touch-icon" href="icon-512.png"></head><body><title>Estimateur Auto</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Estimation de prix d'achat maximum et de prix de vente conseillé pour une voiture d'occasion, à partir d'une plaque ou d'un VIN.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -270,6 +270,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
 .srcs { display: flex; flex-wrap: wrap; gap: 8px; }
 .src { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 13px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--muted); font: 500 13.5px/1 var(--font-body); cursor: pointer; }
 .src.on { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--ink); font-weight: 600; }
+.src.rec { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); font-weight: 600; }
 .src.pz { border-style: dashed; }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; background: var(--essai); }
 .dot.lu { background: var(--lu); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lu) 22%, transparent); } .dot.pz { background: var(--pz); }
@@ -295,12 +296,14 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
 .confrow > span:last-child { display: grid; gap: 2px; }
 @media (max-width: 460px) { h2 { font-size: 20px; } .brand { font-size: 16px; } .brand .logo { width: 32px; height: 32px; } .plate .pn { font-size: 19px; padding: 1px 7px 0; } .plate .eu { width: 18px; } }
 .src { font-size: 13px; padding: 0 11px; min-height: 36px; }
+.themebtn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 18px; cursor: pointer; box-shadow: var(--shadow); flex: none; }
+.top { gap: 8px; }
 </style>
 
 <div class="wrap">
   <header class="top">
     <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 15v-3l2-5h14l2 5v3"/><path d="M3 15h18v3H3z"/><circle cx="7.5" cy="18.5" r="1.6"/><circle cx="16.5" cy="18.5" r="1.6"/></svg></span><span>Estimateur <span>Auto</span></span></div>
-    <div class="plate empty" id="plate" aria-label="Plaque saisie"><span class="eu">F</span><span class="pn" id="plateText">AA-123-AA</span></div>
+    <button type="button" class="themebtn" id="themeBtn" data-act="theme" aria-label="Thème">◐</button><div class="plate empty" id="plate" aria-label="Plaque saisie"><span class="eu">F</span><span class="pn" id="plateText">AA-123-AA</span></div>
   </header>
   <div class="sum" id="sum"></div>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
@@ -1349,7 +1352,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     if (o.options) {
       h += '<select id="' + id + '" data-bind="' + path + '">' + o.options.map(function (op) { var v = Array.isArray(op) ? op[0] : op, l = Array.isArray(op) ? op[1] : (op || '—'); return '<option value="' + esc(v) + '"' + (String(val) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>';
     } else {
-      h += '<input type="text" id="' + id + '" data-bind="' + path + '" value="' + esc(val) + '"' + (o.mode ? ' inputmode="' + o.mode + '"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + ' autocomplete="off"' + (o.caps ? ' autocapitalize="characters" spellcheck="false"' : '') + '>';
+      h += '<input type="text" id="' + id + '" data-bind="' + path + '" value="' + esc(val) + '"' + (o.mode ? ' inputmode="' + o.mode + '"' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.list ? ' list="' + o.list + '"' : '') + ' autocomplete="off"' + (o.caps ? ' autocapitalize="characters" spellcheck="false"' : '') + '>';
     }
     if (o.hint) h += '<span class="hint">' + o.hint + '</span>';
     return h + '</div>';
@@ -1360,7 +1363,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     if (d.type === 'empty') return '<p class="hint">Saisissez une plaque française ou un VIN de 17 caractères (case E de la carte grise). Tout reste sur votre appareil.</p>';
     if (!d.valid) return '<div class="note bad">' + (d.errors || []).map(esc).join('<br>') + '</div>';
     if (d.type === 'plate') {
-      h += '<div class="row"><span class="chip good">Plaque valide · format ' + esc(d.format) + '</span>' + (auto.server && auto.plateApi ? '<button type="button" class="btn sec sm" data-act="plate-lookup">Retrouver le véhicule par la plaque</button>' : '') + '</div><div id="online"></div>';
+      h += '<div class="row"><span class="chip good">Plaque valide · format ' + esc(d.format) + '</span>' + '' + '</div><div id="online"></div>';
       h += '<div class="note"><b>Aucune base gratuite ne donne marque et modèle à partir de la plaque seule.</b> Demandez au vendeur le VIN (case E de la carte grise) ou renseignez les champs ci-dessous. Pour l\'historique officiel (gage, opposition, kilométrage), le vendeur peut générer gratuitement un rapport <a href="https://histovec.interieur.gouv.fr/" target="_blank" rel="noopener noreferrer">HistoVec</a> avec sa carte grise.</div>';
       if (d.notes && d.notes.length) h += '<p class="hint">' + d.notes.map(esc).join(' ') + '</p>';
       return h;
@@ -1423,21 +1426,33 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     return '<div class="cta"><div class="cta-in"><button type="button" class="btn" data-act="auto-search"' + (auto.running ? ' disabled' : '') + '>' + (auto.running ? 'Recherche en cours…' : 'Lancer la recherche et le calcul') + '</button>' +
       '<div class="st' + (m.length ? '' : ' ok') + '">' + (m.length ? 'Il manque : ' + esc(m.join(', ')) : '✓ Prêt à lancer') + '</div></div></div>';
   }
+  var KEY_R = 'estimauto.v1.recent';
+  function recentList() { try { var a = JSON.parse(lsGet(KEY_R) || '[]'); return Array.isArray(a) ? a.slice(0, 6) : []; } catch (e) { return []; } }
+  function rememberSearch() {
+    var v = state.v; if (!v.make || !v.model) return;
+    var it = { make: v.make, model: v.model, year: v.year, km: v.km, energy: v.energy, gearbox: v.gearbox, power: v.power, trim: v.trim };
+    var a = recentList().filter(function (x) { return !(x.make === it.make && x.model === it.model && x.year === it.year && x.km === it.km); }); a.unshift(it); lsSet(KEY_R, JSON.stringify(a.slice(0, 6)));
+  }
+  function recentCard() {
+    var a = recentList(); if (!a.length || state.example) return '';
+    return '<section class="card flat"><div class="card-head"><h2>Recherches récentes</h2><span class="hint">Touchez pour reprendre</span></div><div class="srcs">' + a.map(function (x, i) { return '<button type="button" class="src rec" data-act="recent" data-i="' + i + '">' + esc([x.make, x.model, x.year, x.km ? num(toNum(x.km)) + ' km' : ''].filter(Boolean).join(' ')) + '</button>'; }).join('') + '</div></section>';
+  }
   function viewVehicule() {
     var v = state.v;
     var h = '';
     if (state.example) h += '<div class="card flat note warn banner"><span><b>Dossier d\'exemple.</b> Les annonces sont fictives et servent à montrer le fonctionnement.</span><span class="row"><button type="button" class="btn sm" data-act="new-dossier-now">Commencer un dossier vide</button><button type="button" class="btn sec sm" data-act="hide-example">Garder et masquer</button></span></div>';
-    h += modeCard();
+    h += modeCard() + recentCard();
     h += '<section class="card"><div class="card-head"><h2><span class="step">2</span>Identifier le véhicule</h2></div>' +
       '<div class="f"><label for="f-v-input">Plaque ou VIN</label><div class="row"><input class="grow" type="text" id="f-v-input" data-bind="v.input" value="' + esc(v.input) + '" placeholder="AB-123-CD ou VF1RFB00X56123456" autocapitalize="characters" spellcheck="false" autocomplete="off" style="flex:1 1 220px"><button type="button" class="btn" data-act="analyze">Analyser</button></div></div>' +
       '<div id="detect" style="display:grid;gap:10px">' + detectHtml() + '</div></section>';
     h += '<section class="card"><div class="card-head"><h2><span class="step">3</span>Caractéristiques</h2><span class="hint">Marque, modèle, année et kilométrage sont indispensables.</span></div><div class="grid">' +
-      field('Marque', 'v.make', { ph: 'Peugeot' }) + field('Modèle', 'v.model', { ph: '308' }) + field('Version / motorisation', 'v.trim', { ph: '1.2 PureTech 130' }) +
+      field('Marque', 'v.make', { ph: 'Peugeot', list: 'dl-make' }) + field('Modèle', 'v.model', { ph: '308', list: 'dl-model' }) + field('Version / motorisation', 'v.trim', { ph: '1.2 PureTech 130' }) +
       field('Énergie', 'v.energy', { options: ENERGIES }) + field('Boîte', 'v.gearbox', { options: ['', 'Manuelle', 'Automatique'] }) + field('CV fiscaux', 'v.cv', { mode: 'numeric' }) + field('Puissance réelle (ch), facultatif', 'v.power', { mode: 'numeric', ph: '130', hint: 'Affine le choix des annonces exactes.' }) +
       field('Portes (facultatif)', 'v.doors', { mode: 'numeric', ph: '5' }) + field('Places (facultatif)', 'v.seats', { mode: 'numeric', ph: '5' }) +
       field('Année de 1ʳᵉ mise en circulation', 'v.year', { mode: 'numeric', ph: '2019' }) + field('Mois (facultatif)', 'v.month', { mode: 'numeric', ph: '1 à 12' }) + field('Kilométrage', 'v.km', { mode: 'numeric', ph: '62000' }) +
       '</div>' + field('État à la revente (après vos travaux)', 'v.condition', { options: CONDITIONS, hint: 'Si vous chiffrez les remises en état dans « Frais », gardez « Bon » : sinon elles comptent deux fois.' }) +
       field('Nom du dossier (facultatif)', 'v.name', { ph: 'Ex. 308 vue à Lyon' }) + '</section>';
+    h += '<datalist id="dl-make">' + Object.keys(MODELS).map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist><datalist id="dl-model">' + modelListHtml(v.make) + '</datalist>';
     h += qualCard();
     h += autoCard();
     h += '<div style="height:96px" aria-hidden="true"></div>' + ctaBar();
@@ -1761,6 +1776,9 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     recompute(); renderSummary(); renderTab(false);
   }
 
+  var KEY_T = 'estimauto.v1.theme';
+  function applyTheme(t) { var r = document.documentElement; if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); else r.removeAttribute('data-theme'); var b = $('#themeBtn'); if (b) { b.textContent = t === 'dark' ? '☾' : t === 'light' ? '☀' : '◐'; b.setAttribute('aria-label', 'Thème : ' + (t === 'dark' ? 'sombre' : t === 'light' ? 'clair' : 'automatique')); } }
+  function cycleTheme() { var c = lsGet(KEY_T) || 'auto', n = c === 'auto' ? 'light' : c === 'light' ? 'dark' : 'auto'; lsSet(KEY_T, n); applyTheme(n); toast('Thème : ' + (n === 'dark' ? 'sombre' : n === 'light' ? 'clair' : 'automatique')); }
   var toastT;
   function toast(msg) { var el = $('#toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 3200); }
 
@@ -1793,6 +1811,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     if (b.indexOf('draft.') === 0) return;
     save();
     if (b === 'v.input') updateDetect();
+    if (b === 'v.make') { var dm = $('#dl-model'); if (dm) dm.innerHTML = modelListHtml(val); }
     live();
   });
   document.addEventListener('change', function (e) {
@@ -1858,7 +1877,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     var vin = state.v.vin; if (!vin) return;
     box.innerHTML = '<p class="hint">Interrogation de la base NHTSA…</p>';
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(function () { if (ctrl) ctrl.abort(); }, 9000);
-    fetch(auto.server ? '/api/vin?vin=' + encodeURIComponent(vin) : 'https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/' + encodeURIComponent(vin) + '?format=json', ctrl ? { signal: ctrl.signal } : {}).then(function (r) {
+    fetch('https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/' + encodeURIComponent(vin) + '?format=json', ctrl ? { signal: ctrl.signal } : {}).then(function (r) {
       clearTimeout(to); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
     }).then(function (j) {
       var d = (j && j.Results && j.Results[0]) || {}, filled = [], v = state.v;
@@ -1879,17 +1898,6 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
 
 
 
-  function lookupPlate() {
-    var box = $('#online'); if (!box || !state.v.plate) return;
-    box.innerHTML = '<p class="hint">Recherche de la plaque…</p>';
-    fetch('/api/plate?plate=' + encodeURIComponent(state.v.plate)).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j && j.error || 'HTTP ' + r.status); return j; }); }).then(function (j) {
-      var v = state.v, filled = [];
-      function fill(k, val, l) { if (val && !v[k]) { v[k] = String(val); filled.push(l); } }
-      fill('make', j.make, 'marque'); fill('model', j.model, 'modèle'); fill('year', j.year, 'année'); fill('energy', j.energy, 'énergie');
-      save(); recompute(); renderSummary(); renderTab(true);
-      var b2 = $('#online'); if (b2) b2.innerHTML = '<div class="note good">Trouvé : ' + esc([j.make, j.model, j.year].filter(Boolean).join(' ') || 'véhicule') + (filled.length ? ' — champs complétés : ' + filled.join(', ') : ' — rien de nouveau (champs déjà remplis)') + '. Le kilométrage reste à saisir.</div>';
-    }).catch(function (err) { var b2 = $('#online'); if (b2) b2.innerHTML = '<div class="note warn">' + esc(err && err.message || 'Recherche impossible') + '</div>'; });
-  }
 
   var STATUS_CLS = { ok: 'good', vide: 'warn', bloque: 'bad', introuvable: 'warn', erreur: 'bad', delai: 'warn', pause: 'warn' };
   function diagText(rep) {
@@ -1928,11 +1936,48 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     if (/small|city|citadine|kleinwagen|compact|hatch|schr[aä]g|utilitaria|klein|kompakt/.test(s)) return 'hatch';
     return '';
   }
+  /* Marques et modèles courants : listes de saisie (évitent les fautes qui font échouer la recherche). */
+  var MODELS = {
+    'Peugeot': ['106','107','108','205','206','207','208','2008','3008','301','306','307','308','406','407','5008','508','Partner','Rifter','Expert','Boxer','Traveller'],
+    'Renault': ['Clio','Twingo','Megane','Scenic','Captur','Kadjar','Arkana','Austral','Laguna','Espace','Kangoo','Trafic','Master','Zoe','Talisman','Fluence','Modus','Koleos','Symbioz'],
+    'Citroen': ['C1','C2','C3','C3 Aircross','C4','C4 Cactus','C4 Picasso','C5','C5 Aircross','Berlingo','Jumpy','Jumper','DS3','DS4','Saxo','Xsara','Picasso'],
+    'Volkswagen': ['Golf','Polo','Passat','Tiguan','T-Roc','T-Cross','Touran','Touareg','Sharan','Up','Arteon','Caddy','Transporter','Jetta','Scirocco','ID.3','ID.4','Taigo'],
+    'Audi': ['A1','A3','A4','A5','A6','A7','A8','Q2','Q3','Q5','Q7','Q8','TT','e-tron'],
+    'BMW': ['Serie 1','Serie 2','Serie 3','Serie 4','Serie 5','Serie 7','X1','X2','X3','X4','X5','X6','Z4','i3','Mini'],
+    'Mercedes-Benz': ['Classe A','Classe B','Classe C','Classe E','Classe S','CLA','GLA','GLB','GLC','GLE','Vito','Sprinter','Citan','Classe V'],
+    'Opel': ['Corsa','Astra','Mokka','Crossland','Grandland','Insignia','Zafira','Meriva','Adam','Combo','Vivaro','Karl','Tigra','Vectra'],
+    'Ford': ['Fiesta','Focus','Fusion','Kuga','Puma','Mondeo','C-Max','S-Max','Ecosport','Ka','Transit','Tourneo','Galaxy','Mustang'],
+    'Fiat': ['500','500X','500L','Panda','Punto','Tipo','Doblo','Ducato','Bravo','Grande Punto','Qubo'],
+    'Toyota': ['Yaris','Corolla','Aygo','C-HR','RAV4','Auris','Avensis','Prius','Hilux','Land Cruiser','Proace','Camry'],
+    'Seat': ['Ibiza','Leon','Arona','Ateca','Altea','Toledo','Alhambra','Cordoba','Tarraco','Mii'],
+    'Skoda': ['Octavia','Fabia','Superb','Kodiaq','Karoq','Kamiq','Scala','Rapid','Yeti','Citigo','Roomster'],
+    'Dacia': ['Sandero','Duster','Logan','Jogger','Spring','Lodgy','Dokker'],
+    'Nissan': ['Micra','Juke','Qashqai','X-Trail','Note','Leaf','Navara','Pulsar','Almera'],
+    'Hyundai': ['i10','i20','i30','Tucson','Kona','Santa Fe','Ioniq','ix35','Bayon'],
+    'Kia': ['Picanto','Rio','Ceed','Sportage','Sorento','Niro','Stonic','Soul','Venga','Xceed'],
+    'Mazda': ['2','3','6','CX-3','CX-5','CX-30','MX-5'],
+    'Honda': ['Civic','Jazz','CR-V','HR-V','Accord'],
+    'Suzuki': ['Swift','Vitara','Ignis','SX4','Jimny','Baleno','Celerio'],
+    'Mini': ['Cooper','One','Countryman','Clubman'],
+    'Volvo': ['V40','V60','V70','V90','XC40','XC60','XC90','S60','S90'],
+    'Alfa Romeo': ['Giulietta','Giulia','Mito','Stelvio','159','147'],
+    'Land Rover': ['Defender','Discovery','Evoque','Range Rover','Freelander'],
+    'Jeep': ['Renegade','Compass','Wrangler','Cherokee','Grand Cherokee'],
+    'Tesla': ['Model 3','Model S','Model X','Model Y'],
+    'DS': ['DS3','DS4','DS5','DS7'],
+    'Smart': ['Fortwo','Forfour'],
+    'Porsche': ['911','Cayenne','Macan','Panamera','Boxster','Cayman'],
+    'Lancia': ['Ypsilon','Delta'],
+    'Cupra': ['Formentor','Born','Leon','Ateca']
+  };
+  var MAKE_ALIAS = { vw: 'Volkswagen', 'vag': 'Volkswagen', mercedes: 'Mercedes-Benz', 'mercedes benz': 'Mercedes-Benz', mb: 'Mercedes-Benz', 'land rover': 'Land Rover', landrover: 'Land Rover', alfa: 'Alfa Romeo', 'alfaromeo': 'Alfa Romeo', citroën: 'Citroen', škoda: 'Skoda', 'ds automobiles': 'DS' };
+  function canonMake(x) { var k = String(x || '').trim().toLowerCase(); return MAKE_ALIAS[k] || String(x || '').trim(); }
+  function modelListHtml(make) { var key = Object.keys(MODELS).filter(function (m) { return m.toLowerCase() === canonMake(make).toLowerCase(); })[0]; return (key ? MODELS[key] : []).map(function (m) { return '<option value="' + esc(m) + '">'; }).join(''); }
   function apQuery() {
     var v = state.v, t = state.tol, pw = toNum(v.power);
     var en = apFuel(v.energy), gb = apGear(v.gearbox);
     var fam = FAMILIES.filter(function (f) { return new RegExp('\\b' + f + '\\b', 'i').test(v.trim || ''); });
-    return { make: v.make.trim(), model: v.model.trim(), year: toNum(v.year), km: toNum(v.km), fuel: en, gear: gb, power: isFinite(pw) ? pw : null, litres: litres(v.trim),
+    return { make: canonMake(v.make), model: v.model.trim(), nmakes: [normTxt(v.make), normTxt(canonMake(v.make))], year: toNum(v.year), km: toNum(v.km), fuel: en, gear: gb, power: isFinite(pw) ? pw : null, litres: litres(v.trim),
       fam: fam, doors: toNum(v.doors), seats: toNum(v.seats), finish: normTxt(v.finish), body: v.body || '', sellerPref: v.sellerPref || '', nmake: normTxt(v.make), nmodel: normTxt(v.model),
       tol: { finish: t.finish, body: t.body, year: tolNum(t.year, 1), km: tolNum(t.km, 20000), power: tolNum(t.power, 0), disp: t.disp, fuel: t.fuel, gearbox: t.gearbox, doors: t.doors, seats: t.seats, unknown: t.unknown, widen: t.widen !== 'no' } };
   }
@@ -1950,7 +1995,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     var txt = (String(it.title || '') + ' ' + String(it.variant || '') + ' ' + String(it.model_group || '')).toLowerCase();
     var ntxt = normTxt(txt + ' ' + String(it.make || '') + ' ' + String(it.model || ''));
     if (it.__src && it.__src.checkModel) {
-      if (q.nmake && ntxt && ntxt.indexOf(q.nmake) < 0) return null;
+      if (q.nmake && ntxt && !(q.nmakes || [q.nmake]).some(function (m) { return m && ntxt.indexOf(m) >= 0; }) && !(q.nmake === 'volkswagen' && /(^|[^a-z])vw([^a-z]|$)/.test(txt))) return null;
       if (q.nmodel && ntxt) { var im = normTxt(it.model || ''); if (!(ntxt.indexOf(q.nmodel) >= 0 || (im && (im.indexOf(q.nmodel) >= 0 || q.nmodel.indexOf(im) >= 0)))) return null; } else if (q.nmodel) unk++;
     }
     if (q.finish && T.finish === 'strict') { if (ntxt.indexOf(q.finish) < 0) unk++; }
@@ -2147,7 +2192,6 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     return jobs;
   }
   function pagedRelay(mk, pages) { return function (q) { var jobs = []; for (var pg = 1; pg <= pages; pg++) jobs.push({ url: mk(q, pg), kind: 'html', base: mk(q, 1).split('/').slice(0, 3).join('/') }); return jobs; }; }
-  var ntRelay = pagedRelay(function (q, pg) { return 'https://www.nettiauto.com/' + slug(q.make) + '/' + slug(q.model) + '?yfrom=' + (q.year - q.tol.year - 1) + '&yto=' + (q.year + q.tol.year + 1) + (pg > 1 ? '&page=' + pg : ''); }, 3);
   var PUBLIC_PROXIES = [
     function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
     function (u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); },
@@ -2172,6 +2216,12 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   }
   window.AutoEngine.__parse = function (html, base) { return parseHtmlListings(html, base || 'https://x.test'); };
   function relayFetch(url) {
+    return relayFetchOnce(url).catch(function (err) {
+      if (err && (err.code === 'reseau' || err.code === 'delai' || err.code === 'erreur')) return sleep(700).then(function () { return relayFetchOnce(url); });
+      throw err;
+    });
+  }
+  function relayFetchOnce(url) {
     if (!auto.relayUrl) return relayViaProxies(url);
     var base = (auto.relayUrl || '').replace(/\/+$/, '');
     return timedFetch(base + '/?k=' + encodeURIComponent(auto.relayKey || '') + '&url=' + encodeURIComponent(url), 40000).then(function (r) {
@@ -2192,13 +2242,15 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       var re = /<script\b[^>]*>([\s\S]*?)<\/script>/gi, m, best = null;
       var walk = function (o, path, d) {
         if (d > 12 || !o || typeof o !== 'object') return;
-        if (Array.isArray(o)) { if (o.length >= 5 && o[0] && typeof o[0] === 'object' && !Array.isArray(o[0]) && (!best || o.length > best.n)) best = { p: path.join('.'), n: o.length, s: o[0] }; o.slice(0, 3).forEach(function (v) { walk(v, path.concat(['[]']), d + 1); }); return; }
+        if (Array.isArray(o)) { if (o.length >= 2 && o[0] && typeof o[0] === 'object' && !Array.isArray(o[0])) { var js = ''; try { js = JSON.stringify(o[0]).slice(0, 6000); } catch (e3) { js = ''; } if (/price|prix|amount/i.test(js) && /mileage|km|year/i.test(js) && (!best || o.length > best.n)) best = { p: path.join('.'), n: o.length, s: o[0] }; } o.slice(0, 3).forEach(function (v) { walk(v, path.concat(['[]']), d + 1); }); return; }
         Object.keys(o).forEach(function (k) { var v = o[k]; if (v && typeof v === 'object') walk(v, path.concat([k]), d + 1); else if (typeof v === 'string' && v.length > 200 && (v.charAt(0) === '{' || v.charAt(0) === '[')) { try { walk(JSON.parse(v), path.concat([k + '(json)']), d + 1); } catch (e) { /* non JSON */ } } });
       };
       while ((m = re.exec(html))) { var b = m[1].trim(); if (b.length < 40 || (b.charAt(0) !== '{' && b.charAt(0) !== '[')) continue; try { walk(JSON.parse(b), [], 0); } catch (e) { /* ignore */ } }
       if (best) { var lv = []; leaves(best.s, [], lv, 0); h.push('tableau ' + best.p + ' x' + best.n + ' ex: ' + lv.slice(0, 16).map(function (e) { return e[0].join('.') + '=' + String(e[1]).slice(0, 24); }).join('; ')); }
     } catch (e2) { /* ignore */ }
-    var a = /<article\b[\s\S]*?<\/article>/i.exec(html); if (a) h.push('article: ' + a[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 280));
+    var arts = String(html).match(/<article\b[\s\S]*?<\/article>/gi) || [], good = null;
+    arts.forEach(function (a) { if (good) return; var tx = a.replace(/<(script|style|svg)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '); if (/\bkm\b/i.test(tx)) good = tx; });
+    if (good) h.push('article avec km: ' + good.slice(0, 320)); else if (arts.length) h.push(arts.length + ' article(s), aucun avec km');
     return h.join(' || ');
   }
   function relayAndParse(j, allowFallback) {
@@ -2235,18 +2287,15 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   function as24Source(cc) { return { id: 'as24-' + cc, group: 'AutoScout24', name: 'AutoScout24 ' + AP_NAME[cc], short: AP_NAME[cc], country: cc, level: 'lu', relay: as24Relay(cc), note: '', checkModel: false }; }
   function enc(x) { return encodeURIComponent(x); }
   var SOURCES = [
-    as24Source('FR'), as24Source('DE'), as24Source('BE'), as24Source('ES'), as24Source('IT'), as24Source('NL'), as24Source('AT'), as24Source('LU'),
+    as24Source('FR'), as24Source('DE'), as24Source('ES'), as24Source('IT'), as24Source('NL'), as24Source('AT'), as24Source('LU'),
     S('standvirtual', 'Portugal', 'Standvirtual (Portugal)', 'PT', 'essai', svRelay),
-    S('nettiauto', 'Finlande', 'Nettiauto (Finlande)', 'FI', 'essai', ntRelay),
     S('2dehands', 'Belgique', '2dehands (Belgique)', 'BE', 'lu', lrpRelay('2dehands.be')),
     S('2ememain', 'Belgique', '2ememain (Belgique)', 'BE', 'lu', lrpRelay('2ememain.be')),
     S('marktplaats', 'Pays-Bas', 'Marktplaats (Pays-Bas)', 'NL', 'lu', lrpRelay('marktplaats.nl')),
     S('gaspedaal', 'Pays-Bas', 'Gaspedaal (Pays-Bas)', 'NL', 'lu', pagedRelay(function (q, pg) { return 'https://www.gaspedaal.nl/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }, 3)),
     S('autotrack', 'Pays-Bas', 'AutoTrack (Pays-Bas)', 'NL', 'lu', pagedRelay(function (q, pg) { return 'https://www.autotrack.nl/aanbod/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }, 3)),
-    S('kleinanzeigen', 'Allemagne', 'Kleinanzeigen (Allemagne)', 'DE', 'essai', pagedRelay(function (q, pg) { return 'https://www.kleinanzeigen.de/s-autos/' + slug(q.make + ' ' + q.model) + (pg > 1 ? '/seite:' + pg : '') + '/k0c216'; }, 3), 'Protection anti-robot'),
     S('willhaben', 'Autriche', 'Willhaben (Autriche)', 'AT', 'essai', pagedRelay(function (q, pg) { return 'https://www.willhaben.at/iad/gebrauchtwagen/auto/gebrauchtwagenboerse?keyword=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }, 3)),
     S('subito', 'Italie', 'Subito (Italie)', 'IT', 'essai', pagedRelay(function (q, pg) { return 'https://www.subito.it/annunci-italia/vendita/auto/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?o=' + pg : ''); }, 3)),
-    S('cochesnet', 'Espagne', 'Coches.net (Espagne)', 'ES', 'essai', pagedRelay(function (q, pg) { return 'https://www.coches.net/' + slug(q.make) + '/' + slug(q.model) + '/segunda-mano/' + (pg > 1 ? '?pg=' + pg : ''); }, 3), 'Protection anti-robot'),
     S('carzone', 'Irlande', 'Carzone (Irlande)', 'IE', 'lu', pagedRelay(function (q, pg) { return 'https://www.carzone.ie/used-cars/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }, 3))
   ];
   var KEY_H = 'estimauto.v1.health';
@@ -2311,7 +2360,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
         state.comps.push({ id: uid(), price: String(Math.round(it.price_eur)), km: String(Math.round(it.mileage_km)), year: String(yr), month: mo ? String(Number(mo[1])) : '',
           source: it.__src.name, country: it.__src.country, seller: /deal|pro|händler|handler|profession/i.test(it.seller_type || '') ? 'pro' : (/priv|part/i.test(it.seller_type || '') ? 'part' : ''), url: /^https?:\/\//i.test(it.url || '') ? it.url : '', note: '', include: true, auto: true, match: it.__lv });
       });
-      save(); recompute();
+      save(); recompute(); if (n >= 3) rememberSearch();
       var skipped = []; if (q.doors && !sel.avail.doors) skipped.push('portes'); if (q.seats && !sel.avail.seats) skipped.push('places');
       var nOk = rep.filter(function (r) { return r.status === 'ok' && r.kept > 0; }).length;
       var tolTxt = 'Tolérances : année ±' + q.tol.year + ', km ' + (q.tol.km === null ? 'libre' : '±' + q.tol.km.toLocaleString('fr-FR')) + ', puissance ' + (q.tol.power === null ? 'libre' : q.tol.power ? '±' + q.tol.power + ' %' : 'identique') + '.';
@@ -2470,8 +2519,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     try {
       switch (act) {
         case 'goto': goto(btn.getAttribute('data-tab')); break;
-        case 'analyze': updateDetect(); save(); live(); if (state.v.vin) decodeOnline(); else if (auto.server && auto.plateApi && state.v.plate) lookupPlate(); break;
-        case 'plate-lookup': lookupPlate(); break;
+        case 'analyze': updateDetect(); save(); live(); if (state.v.vin) decodeOnline(); break;
         case 'use-year': state.v.year = btn.getAttribute('data-year'); save(); renderTab(true); live(); toast('Année ' + state.v.year + ' appliquée'); break;
         case 'decode': decodeOnline(); break;
         case 'auto-search': autoSearch(); break;
@@ -2483,6 +2531,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
         case 'save-relay': saveRelay(); renderTab(true); break;
         case 'test-relay': testRelay(); break;
         case 'set-mode': state.mode = btn.getAttribute('data-mode') === 'buy' ? 'buy' : btn.getAttribute('data-mode') === 'sell' ? 'sell' : 'both'; save(); recompute(); renderSummary(); renderTab(true); break;
+        case 'recent': var rx = recentList()[Number(btn.getAttribute('data-i'))]; if (rx) { ['make', 'model', 'year', 'km', 'energy', 'gearbox', 'power', 'trim'].forEach(function (k) { state.v[k] = rx[k] || ''; }); save(); renderAll(true); toast('Recherche reprise'); } break;
+        case 'theme': cycleTheme(); break;
         case 'copy-diag': copyText(auto.diag || '', 'Diagnostic'); break;
         case 'copy-summary': copyText(summaryText(), 'Résumé'); break;
         case 'share-summary': try { navigator.share({ title: 'Estimation ' + displayName(state), text: summaryText() }).catch(function () {}); } catch (e) { copyText(summaryText(), 'Résumé'); } break;
@@ -2529,6 +2579,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   loadAll();
   var h0 = (location.hash || '').replace('#', '');
   if (VIEWS[h0]) tab = h0;
+  applyTheme(lsGet(KEY_T) || "auto");
   renderAll(false);
   updateDetect();
 })();
