@@ -2465,20 +2465,18 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     S('carzone', 'Irlande', 'Carzone (Irlande)', 'IE', 'lu', pagedRelay(function (q, pg) { return 'https://www.carzone.ie/used-cars/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }, 3)),
     P('otomoto', 'Pologne', 'Otomoto (Pologne)', 'PL', 'PLN', ['car', 'util'], function (q, pg) { return 'https://www.otomoto.pl/' + (q.kind === 'util' ? 'dostawcze' : 'osobowe') + '/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     P('autovit', 'Roumanie', 'Autovit (Roumanie)', 'RO', 'RON', ['car'], function (q, pg) { return 'https://www.autovit.ro/autoturisme/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    P('finn', 'Norvège', 'Finn.no (Norvège)', 'NO', 'NOK', ['car', 'util'], function (q, pg) { return 'https://www.finn.no/mobility/search/' + (q.kind === 'util' ? 'van' : 'car') + '?q=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }),
+    P('finn', 'Norvège', 'Finn.no (Norvège)', 'NO', 'NOK', ['car'], function (q, pg) { return 'https://www.finn.no/mobility/search/car?q=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }),
     P('as24ch', 'Suisse', 'AutoScout24 (Suisse)', 'CH', 'CHF', ['car', 'util'], function (q, pg) { return 'https://www.autoscout24.ch/fr/s/mo-' + slug(q.model) + '/mk-' + slug(q.make) + (pg > 1 ? '?page=' + pg : ''); }),
     P('autotrader-nl', 'Pays-Bas', 'AutoTrader (Pays-Bas)', 'NL', 'EUR', ['car'], function (q, pg) { return 'https://www.autotrader.nl/auto/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     P('paruvendu', 'France', 'ParuVendu (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.paruvendu.fr/a/voiture-occasion/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?p=' + pg : ''); }),
     P('autohero', 'France', 'Autohero (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.autohero.com/fr/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?page=' + pg : ''); }),
     P('aramis', 'France', 'Aramis Auto (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.aramisauto.com/achat/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    P('truckscout', 'Utilitaires', 'TruckScout24 (utilitaires)', 'DE', 'EUR', ['util'], function (q, pg) { return 'https://www.truckscout24.fr/transporter/occasion/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     X('leboncoin', 'France', 'Leboncoin (France)', 'FR', 'EUR', ['car', 'util'], function (q, pg) { var y = yr(q), k = kmr(q); return 'https://www.leboncoin.fr/recherche?category=' + (q.kind === 'util' ? '5' : '2') + '&text=' + enc(q.make + ' ' + q.model) + '&regdate=' + y[0] + '-' + y[1] + (k ? '&mileage=' + k[0] + '-' + k[1] : '') + (pg > 1 ? '&page=' + pg : ''); }, 4),
     X('lacentrale', 'France', 'La Centrale (France)', 'FR', 'EUR', ['car'], function (q, pg) { var y = yr(q), k = kmr(q); return 'https://www.lacentrale.fr/listing?makesModelsCommercialNames=' + enc(q.make.toUpperCase() + ':' + q.model.toUpperCase()) + '&yearMin=' + y[0] + '&yearMax=' + y[1] + (k ? '&mileageMax=' + k[1] : '') + (pg > 1 ? '&page=' + pg : ''); }, 3),
     X('leparking', 'France', 'LeParking (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.leparking.fr/voiture-occasion/' + slug(q.make) + '-' + slug(q.model) + '.html' + (pg > 1 ? '?slider_page=' + pg : ''); }),
     X('spoticar', 'France', 'Spoticar (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.spoticar.fr/voitures-occasion/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     X('as24-BE', 'Belgique', 'AutoScout24 (Belgique)', 'BE', 'EUR', ['car', 'util'], function (q, pg) { return 'https://www.autoscout24.be/fr/lst/' + slug(q.make) + '/' + slug(q.model) + '?atype=' + (q.kind === 'util' ? 'X' : 'C') + '&cy=B' + (pg > 1 ? '&page=' + pg : ''); }),
     X('gocar', 'Belgique', 'GoCar (Belgique)', 'BE', 'EUR', ['car'], function (q, pg) { return 'https://www.gocar.be/fr/voitures-occasion/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    X('as24-PT', 'Portugal', 'AutoScout24 (Portugal)', 'PT', 'EUR', ['car', 'util'], function (q, pg) { return 'https://www.autoscout24.pt/lst/' + slug(q.make) + '/' + slug(q.model) + '?atype=' + (q.kind === 'util' ? 'X' : 'C') + '&cy=P' + (pg > 1 ? '&page=' + pg : ''); }),
     X('autowereld', 'Pays-Bas', 'Autowereld (Pays-Bas)', 'NL', 'EUR', ['car'], function (q, pg) { return 'https://www.autowereld.nl/aanbod/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     X('cars-ie', 'Irlande', 'Cars.ie (Irlande)', 'IE', 'EUR', ['car'], function (q, pg) { return 'https://www.cars.ie/used-cars/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     X('donedeal', 'Irlande', 'DoneDeal (Irlande)', 'IE', 'EUR', ['car'], function (q, pg) { return 'https://www.donedeal.ie/cars/' + enc(q.make) + '/' + enc(q.model) + (pg > 1 ? '?start=' + ((pg - 1) * 30) : ''); }),
@@ -2490,8 +2488,6 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     X('flexicar', 'Espagne', 'Flexicar (Espagne)', 'ES', 'EUR', ['car'], function (q, pg) { return 'https://www.flexicar.es/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?page=' + pg : ''); }),
     X('automobileit', 'Italie', 'Automobile.it (Italie)', 'IT', 'EUR', ['car'], function (q, pg) { return 'https://www.automobile.it/' + slug(q.make) + '/' + slug(q.model) + '-usate' + (pg > 1 ? '?page=' + pg : ''); }),
     X('nettiauto', 'Finlande', 'Nettiauto (Finlande)', 'FI', 'EUR', ['car'], function (q, pg) { return 'https://www.nettiauto.com/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    X('bilbasen', 'Danemark', 'Bilbasen (Danemark)', 'DK', 'DKK', ['car', 'util'], function (q, pg) { return 'https://www.bilbasen.dk/brugt/' + (q.kind === 'util' ? 'varebil' : 'bil') + '/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    X('sauto', 'Tchéquie', 'Sauto (Tchéquie)', 'CZ', 'CZK', ['car', 'util'], function (q, pg) { return 'https://www.sauto.cz/inzerce/' + (q.kind === 'util' ? 'uzitkove' : 'osobni') + '/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?strana=' + pg : ''); }),
     X('hasznaltauto', 'Hongrie', 'HasznaltAuto (Hongrie)', 'HU', 'HUF', ['car'], function (q, pg) { return 'https://www.hasznaltauto.hu/szemelyauto/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '/page' + pg : ''); })
   ];
   var KEY_H = 'estimauto.v1.health';
@@ -2542,7 +2538,24 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     }
     Promise.all([worker(), worker(), worker(), worker()]).then(function () {
       auto.running = false; auto.progress = null; apPersist();
-      var sel = apSelect(all, q), n = sel.list.length;
+      var sel = apSelect(all, q), n;
+      (function () {
+        var by = {}, ids = [];
+        sel.list.forEach(function (it) { var id = it.__src.id; if (!by[id]) { by[id] = []; ids.push(id); } by[id].push(it); });
+        function med(a) { a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+        if (ids.length < 3 || sel.list.length < 8) return;
+        var dropped = [], meds = {}, mlist = [];
+        ids.forEach(function (id) { if (by[id].length >= 3) { meds[id] = med(by[id].map(function (it) { return Number(it.price_eur); })); mlist.push(meds[id]); } });
+        if (mlist.length < 3) return;
+        var M = med(mlist);
+        Object.keys(meds).forEach(function (id) { var r = meds[id] / M; if (r < 0.6 || r > 1.6) dropped.push({ id: id, ratio: r }); });
+        if (!dropped.length) return;
+        var dset = {}; dropped.forEach(function (d) { dset[d.id] = d; });
+        sel.list = sel.list.filter(function (it) { return !dset[it.__src.id]; });
+        sel.message += ' Marché(s) écarté(s) car prix incohérents avec les autres : ' + dropped.map(function (d) { return srcById(d.id).name + ' (' + (d.ratio > 1 ? '+' : '−') + Math.abs(Math.round((d.ratio - 1) * 100)) + ' %)'; }).join(', ') + '.';
+        rep.forEach(function (r) { if (dset[r.id]) { r.status = 'erreur'; r.message = 'écarté : prix très différents des autres marchés (lecture douteuse)'; } });
+      })();
+      n = sel.list.length;
       var perSrc = {}; sel.list.forEach(function (it) { perSrc[it.__src.id] = (perSrc[it.__src.id] || 0) + 1; });
       rep.forEach(function (r) { if (r.status === 'ok') r.kept = perSrc[r.id] || 0; });
       rep.sort(function (a, b) { return (b.kept || 0) - (a.kept || 0); });
