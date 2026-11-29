@@ -683,18 +683,28 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     }
 
     var prior = { b: opts.priorKm, c: opts.priorYear };
-    var model = null, pass;
+    var model = null, pass, off = {};
+    function wOf(r) { return (r.country === 'FR' || off[r.country] !== undefined) ? 1 : opts.foreignWeight; }
+    function calibrate(act) {
+      var o = {}, fr = act.filter(function (r) { return r.country === 'FR'; });
+      if (fr.length < 4) return o;
+      var mf = median(fr.map(function (r) { return r.logNorm + (off[r.country] || 0); })), by = {};
+      act.forEach(function (r) { if (r.country !== 'FR') (by[r.country] = by[r.country] || []).push(r.logNorm + (off[r.country] || 0)); });
+      Object.keys(by).forEach(function (cc) { var n = by[cc].length; if (n >= 4) o[cc] = clamp((median(by[cc]) - mf) * n / (n + 3), -0.35, 0.35); });
+      return o;
+    }
     for (pass = 0; pass < 3; pass++) {
       var act = active();
       var pts = act.map(function (r) {
-        return { y: Math.log(r.priceAdj), x1: r.km / 1e4, x2: r.age, w: r.country === 'FR' ? 1 : opts.foreignWeight };
+        return { y: Math.log(r.priceAdj) - (off[r.country] || 0), x1: r.km / 1e4, x2: r.age, w: wOf(r) };
       });
       model = fitModel(pts, prior, opts.ridgeK);
       act.forEach(function (r) {
-        r.logNorm = Math.log(r.priceAdj) + model.b * ((tKm - r.km) / 1e4) + model.c * (tAge - r.age);
+        r.logNorm = Math.log(r.priceAdj) - (off[r.country] || 0) + model.b * ((tKm - r.km) / 1e4) + model.c * (tAge - r.age);
         r.norm = Math.exp(r.logNorm);
       });
       if (act.length < 5) break;
+      var off2 = calibrate(act);
       var logs = act.map(function (r) { return r.logNorm; });
       var med = median(logs), sd = Math.max(1.4826 * mad(logs), 0.03);
       var removed = 0;
@@ -706,13 +716,15 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
           removed++;
         }
       });
+      off = off2;
       if (!removed) break;
     }
+    (function () { var act = active(); if (act.length >= 5) off = calibrate(act); act.forEach(function (r) { r.logNorm = Math.log(r.priceAdj) - (off[r.country] || 0) + model.b * ((tKm - r.km) / 1e4) + model.c * (tAge - r.age); r.norm = Math.exp(r.logNorm); r.countryAdj = off[r.country] !== undefined ? Math.round((Math.exp(-off[r.country]) - 1) * 1000) / 10 : 0; }); })();
 
     var kept = active();
     kept.forEach(function (r) {
       var sim = 1 / (1 + Math.abs(r.km - tKm) / 50000 + Math.abs(r.age - tAge) / 3);
-      r.weight = (r.country === 'FR' ? 1 : opts.foreignWeight) * sim;
+      r.weight = wOf(r) * sim;
     });
     var vals = kept.map(function (r) { return r.norm; });
     var wts = kept.map(function (r) { return r.weight; });
@@ -746,6 +758,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     if (spread > 0.25) warnings.push('Prix très dispersés (écart interquartile de ' + Math.round(spread * 100) + ' %) : vérifiez que les annonces correspondent à la même version/motorisation.');
     if (frShare < 0.5) warnings.push('Plus de la moitié des annonces sont hors France : le marché français peut différer (fiscalité, malus, TVA).');
     if (medDist > 60000) warnings.push('Les annonces sont en moyenne éloignées de votre kilométrage (±' + Math.round(medDist / 1000) + ' 000 km) : l\'ajustement repose davantage sur le modèle.');
+    var calKeys = Object.keys(off); if (calKeys.length) warnings.push('Prix étrangers ramenés au niveau du marché français (calculé sur vos annonces) : ' + calKeys.map(function (cc) { var a = Math.round((Math.exp(-off[cc]) - 1) * 100); return cc + ' ' + (a >= 0 ? '+' : '−') + Math.abs(a) + ' %'; }).join(', ') + '.');
     var nAber = rows.filter(function (r) { return r.status === 'aberrante'; }).length;
     if (nAber) warnings.push(nAber + ' annonce(s) aberrante(s) écartée(s) automatiquement.');
     var nRej = rows.filter(function (r) { return r.status === 'rejetée'; }).length;
@@ -757,7 +770,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
         kmPct: Math.round((Math.exp(model.b) - 1) * 1000) / 10, yearPct: Math.round((Math.exp(model.c) - 1) * 1000) / 10 },
       target: { age: tAge, km: tKm },
       confidence: { score: score, label: label, parts: parts, spread: spread, sources: nSources },
-      warnings: warnings
+      warnings: warnings, calibration: off
     };
   }
 
@@ -2270,7 +2283,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       var t = AS24_TLD[cc], w = q.tol.widen ? 1 : 0, y1 = q.year - q.tol.year - w, y2 = q.year + q.tol.year + w, jobs = [];
       var kmp = '';
       if (q.tol.km !== null) { var span = q.tol.km * (q.tol.widen ? 1.5 : 1); kmp = '&kmfrom=' + Math.max(0, r5(q.km - span)) + '&kmto=' + (r5(q.km + span) + 2500); }
-      for (var pg = 1; pg <= 5; pg++) {
+      for (var pg = 1; pg <= (cc === 'FR' ? 8 : 5); pg++) {
         var u = 'https://www.autoscout24.' + t[0] + '/lst/' + slug(q.make) + '/' + slug(q.model) + '?atype=' + (q.kind === 'util' ? 'X' : 'C') + '&cy=' + t[1] + '&damaged_listing=exclude&desc=0&fregfrom=' + y1 + '&fregto=' + y2 + kmp + '&sort=standard&ustate=N%2CU&page=' + pg;
         var F = { petrol: 'B', diesel: 'D', electric: 'E', gas: 'L' }[q.fuel]; if (F && q.tol.fuel === 'strict') u += '&fuel=' + F;
         if (q.gear && q.tol.gearbox === 'strict') u += '&gear=' + (q.gear === 'auto' ? 'A' : 'M');
@@ -2421,6 +2434,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     P('finn', 'Norvège', 'Finn.no (Norvège)', 'NO', 'NOK', ['car', 'util'], function (q, pg) { return 'https://www.finn.no/mobility/search/' + (q.kind === 'util' ? 'van' : 'car') + '?q=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }),
     P('as24ch', 'Suisse', 'AutoScout24 (Suisse)', 'CH', 'CHF', ['car', 'util'], function (q, pg) { return 'https://www.autoscout24.ch/fr/s/mo-' + slug(q.model) + '/mk-' + slug(q.make) + (pg > 1 ? '?page=' + pg : ''); }),
     P('autotrader-nl', 'Pays-Bas', 'AutoTrader (Pays-Bas)', 'NL', 'EUR', ['car'], function (q, pg) { return 'https://www.autotrader.nl/auto/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('paruvendu', 'France', 'ParuVendu (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.paruvendu.fr/a/voiture-occasion/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?p=' + pg : ''); }),
+    P('autohero', 'France', 'Autohero (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.autohero.com/fr/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?page=' + pg : ''); }),
     P('aramis', 'France', 'Aramis Auto (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.aramisauto.com/achat/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     P('truckscout', 'Utilitaires', 'TruckScout24 (utilitaires)', 'DE', 'EUR', ['util'], function (q, pg) { return 'https://www.truckscout24.fr/transporter/occasion/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); })
   ];
