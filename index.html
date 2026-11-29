@@ -1229,7 +1229,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   var ENERGIES = ['', 'Essence', 'Diesel', 'Hybride', 'Hybride rechargeable', 'Électrique', 'GPL / autre'];
   var COUNTRIES = ['FR', 'DE', 'BE', 'ES', 'IT', 'NL', 'LU', 'CH', 'AT', 'PT', 'PL', 'GB'];
 
-  function blankVehicle() { return { name: '', input: '', plate: '', vin: '', make: '', model: '', trim: '', energy: '', gearbox: '', month: '', year: '', km: '', cv: '', condition: 'bon', asking: '', category: '', power: '', doors: '', seats: '', paid: '', finish: '', body: '', sellerPref: '', owners: '', service: '', accident: '', ct: '', warranty: '', equip: '' }; }
+  function blankVehicle() { return { name: '', input: '', plate: '', vin: '', make: '', model: '', trim: '', energy: '', gearbox: '', month: '', year: '', km: '', cv: '', condition: 'bon', asking: '', category: '', power: '', doors: '', seats: '', paid: '', finish: '', body: '', sellerPref: '', kind: '', owners: '', service: '', accident: '', ct: '', warranty: '', equip: '' }; }
   function defaultTol() { return { year: '1', km: '20000', power: '0', disp: 'exact', fuel: 'strict', gearbox: 'strict', doors: 'strict', seats: 'strict', finish: 'strict', body: 'strict', unknown: 'accept', widen: 'yes' }; }
   function blankCosts() {
     var d = E.defaultCosts();
@@ -1359,12 +1359,15 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   }
 
   function detectHtml() {
-    var d = E.detectInput(state.v.input), h = '';
-    if (d.type === 'empty') return '<p class="hint">Saisissez une plaque française ou un VIN de 17 caractères (case E de la carte grise). Tout reste sur votre appareil.</p>';
+    var d = detectAny(state.v.input), h = '';
+    if (d.type === 'empty') return '<p class="hint">Saisissez une plaque (française ou néerlandaise) ou un VIN de 17 caractères (case E de la carte grise). Tout reste sur votre appareil.</p>';
     if (!d.valid) return '<div class="note bad">' + (d.errors || []).map(esc).join('<br>') + '</div>';
+    if (d.type === 'plate-nl') {
+      return '<div class="row"><span class="chip good">Plaque néerlandaise · ' + esc(d.formatted) + '</span><button type="button" class="btn sec sm" data-act="rdw">Relire le RDW</button></div><div id="online">' + (rdwInfo && rdwInfo.compact === d.compact ? rdwInfo.html : '<p class="hint">Interrogation du registre RDW…</p>') + '</div>';
+    }
     if (d.type === 'plate') {
       h += '<div class="row"><span class="chip good">Plaque valide · format ' + esc(d.format) + '</span>' + '' + '</div><div id="online"></div>';
-      h += '<div class="note"><b>Aucune base gratuite ne donne marque et modèle à partir de la plaque seule.</b> Demandez au vendeur le VIN (case E de la carte grise) ou renseignez les champs ci-dessous. Pour l\'historique officiel (gage, opposition, kilométrage), le vendeur peut générer gratuitement un rapport <a href="https://histovec.interieur.gouv.fr/" target="_blank" rel="noopener noreferrer">HistoVec</a> avec sa carte grise.</div>';
+      h += '<div class="note"><b>Aucune base gratuite ne donne marque et modèle à partir d\'une plaque française</b> (les services existants exigent une clé payante). Seules les plaques néerlandaises sont lues gratuitement (registre RDW). Demandez au vendeur le VIN (case E de la carte grise) ou renseignez les champs ci-dessous. Pour l\'historique officiel (gage, opposition, kilométrage), le vendeur peut générer gratuitement un rapport <a href="https://histovec.interieur.gouv.fr/" target="_blank" rel="noopener noreferrer">HistoVec</a> avec sa carte grise.</div>';
       if (d.notes && d.notes.length) h += '<p class="hint">' + d.notes.map(esc).join(' ') + '</p>';
       return h;
     }
@@ -1406,7 +1409,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     var h = '<section class="card"><div class="card-head"><h2><span class="step">4</span>Critères qualifiants</h2><span class="hint">Facultatifs, mais plus vous en donnez, plus c\'est précis</span></div>' +
       '<div class="lbl">Pour choisir les bonnes annonces</div><div class="grid">' +
       field('Finition / pack', 'v.finish', { ph: 'Allure, GT Line…', hint: 'Les annonces qui la mentionnent passent en « Exacte ».' }) +
-      field('Carrosserie', 'v.body', { options: BODY }) +
+      field('Type de véhicule', 'v.kind', { options: [['', 'Voiture'], ['util', 'Utilitaire / camionnette']] }) + field('Carrosserie', 'v.body', { options: BODY }) +
       field('Vendeur des comparables', 'v.sellerPref', { options: [['', 'Tous'], ['pro', 'Professionnels'], ['part', 'Particuliers']] }) + '</div>' +
       '<div class="lbl">État du véhicule (ajuste la valeur)</div><div class="grid g2">' +
       Object.keys(ADJ).map(function (k) { return field(ADJ[k].label, 'v.' + k, { options: ADJ[k].opts }); }).join('') + '</div>';
@@ -1444,6 +1447,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     h += modeCard() + recentCard();
     h += '<section class="card"><div class="card-head"><h2><span class="step">2</span>Identifier le véhicule</h2></div>' +
       '<div class="f"><label for="f-v-input">Plaque ou VIN</label><div class="row"><input class="grow" type="text" id="f-v-input" data-bind="v.input" value="' + esc(v.input) + '" placeholder="AB-123-CD ou VF1RFB00X56123456" autocapitalize="characters" spellcheck="false" autocomplete="off" style="flex:1 1 220px"><button type="button" class="btn" data-act="analyze">Analyser</button></div></div>' +
+      '<div class="row"><button type="button" class="btn sec sm" data-act="scan-plate">📷 Scanner une plaque (photo)</button><input type="file" id="plateFile" accept="image/*" capture="environment" hidden><span class="hint grow" style="align-self:center">Lecture gratuite sur votre téléphone, la photo n\'est pas envoyée.</span></div><div id="scanMsg" aria-live="polite"></div>' +
       '<div id="detect" style="display:grid;gap:10px">' + detectHtml() + '</div></section>';
     h += '<section class="card"><div class="card-head"><h2><span class="step">3</span>Caractéristiques</h2><span class="hint">Marque, modèle, année et kilométrage sont indispensables.</span></div><div class="grid">' +
       field('Marque', 'v.make', { ph: 'Peugeot', list: 'dl-make' }) + field('Modèle', 'v.model', { ph: '308', list: 'dl-model' }) + field('Version / motorisation', 'v.trim', { ph: '1.2 PureTech 130' }) +
@@ -1794,11 +1798,12 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     }, 120);
   }
   function updateDetect() {
-    var d = E.detectInput(state.v.input);
-    state.v.plate = d.type === 'plate' && d.valid ? d.formatted : '';
+    var d = detectAny(state.v.input);
+    state.v.plate = (d.type === 'plate' || d.type === 'plate-nl') && d.valid ? d.formatted : '';
     state.v.vin = d.type === 'vin' && d.valid ? d.vin : '';
     renderPlate();
     var el = $('#detect'); if (el) el.innerHTML = detectHtml();
+    if (d.type === 'plate-nl' && d.valid && rdwLast !== d.compact) rdwLookup(d.compact);
   }
 
   document.addEventListener('input', function (e) {
@@ -1816,6 +1821,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   });
   document.addEventListener('change', function (e) {
     var t = e.target, b = t && t.getAttribute && t.getAttribute('data-bind');
+    if (t && t.id === 'plateFile') { var pfile = t.files && t.files[0]; t.value = ''; scanPlate(pfile); return; }
     if (t && t.id === 'imp') { importJsonFile(t.files && t.files[0]); t.value = ''; return; }
     if (!b) return;
     if (t.type === 'checkbox') {
@@ -1872,6 +1878,103 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     save(); recompute(); renderSummary(); renderTab(true);
   }
 
+
+  /* ---------- Plaque : reconnaissance, registre néerlandais RDW (données ouvertes, gratuit), scan par photo ---------- */
+  function nlFormat(c) {
+    var t = c.replace(/[A-Z]/g, 'L').replace(/\d/g, 'D'), m = { LLDDDD: [2, 2, 2], DDDDLL: [2, 2, 2], DDLLDD: [2, 2, 2], LLDDLL: [2, 2, 2], LLLLDD: [2, 2, 2], DDLLLL: [2, 2, 2], DDLLLD: [2, 3, 1], DLLLDD: [1, 3, 2], LLDDDL: [2, 3, 1], LDDDLL: [1, 3, 2], LLLDDL: [3, 2, 1], LDDLLL: [1, 2, 3] }[t];
+    if (!m) return null;
+    return t === 'LLDDDL' ? c.slice(0, 2) + '-' + c.slice(2, 5) + '-' + c.slice(5) : c.slice(0, m[0]) + '-' + c.slice(m[0], m[0] + m[1]) + '-' + c.slice(m[0] + m[1]);
+  }
+  function detectAny(str) {
+    var d = E.detectInput(str);
+    if (d.type === 'plate' || d.type === 'vin') return d;
+    var c = String(str || '').toUpperCase().replace(/[\s\-.]/g, '');
+    if (/^[A-Z0-9]{6}$/.test(c) && /\d/.test(c) && /[A-Z]/.test(c)) { var f = nlFormat(c); if (f) return { type: 'plate-nl', valid: true, formatted: f, compact: c }; }
+    return d;
+  }
+  var rdwLast = '', rdwInfo = null;
+  function rdwDate(x) { var m = /^(\d{4})(\d{2})(\d{2})$/.exec(String(x || '')); return m ? { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]), txt: m[3] + '/' + m[2] + '/' + m[1] } : null; }
+  function rdwMap(a, fuels) {
+    var o = { fill: {}, info: [] };
+    function T(x) { return String(x || '').toLowerCase().replace(/(^|[\s-])([a-zà-ÿ])/g, function (m0, p1, p2) { return p1 + p2.toUpperCase(); }); }
+    var make = T(a.merk), model = T(String(a.handelsbenaming || '').replace(new RegExp('^' + String(a.merk || '').replace(/[^A-Za-z0-9]/g, '.') + '\\s+', 'i'), ''));
+    o.fill.make = make; o.fill.model = model;
+    var dt = rdwDate(a.datum_eerste_toelating); if (dt) { o.fill.year = String(dt.y); o.fill.month = String(dt.mo); }
+    var names = fuels.map(function (f) { return String(f.brandstof_omschrijving || '').toLowerCase(); }), hasE = names.some(function (n) { return /elektr/.test(n); }), hasO = names.some(function (n) { return n && !/elektr/.test(n); });
+    o.fill.energy = hasE && hasO ? 'Hybride' : hasE ? 'Électrique' : names.some(function (n) { return /diesel/.test(n); }) ? 'Diesel' : names.some(function (n) { return /benzine|petrol/.test(n); }) ? 'Essence' : names.some(function (n) { return /lpg|cng|gas|waterstof/.test(n); }) ? 'GPL / autre' : '';
+    var kw = 0; fuels.forEach(function (f) { var k = Number(f.netto_max_vermogen) || Number(f.netto_max_vermogen_elektrisch) || 0; if (!k) k = Number(f.nominaal_continu_maximumvermogen) || 0; if (k > kw) kw = k; });
+    if (kw) o.fill.power = String(Math.round(kw * 1.36));
+    if (Number(a.aantal_deuren) > 0) o.fill.doors = String(Number(a.aantal_deuren));
+    if (Number(a.aantal_zitplaatsen) > 0) o.fill.seats = String(Number(a.aantal_zitplaatsen));
+    var inr = String(a.inrichting || '').toLowerCase();
+    o.fill.body = /hatch/.test(inr) ? 'hatch' : /sedan/.test(inr) ? 'berline' : /station|combi/.test(inr) ? 'break' : /mpv|multi/.test(inr) ? 'mono' : /coup/.test(inr) ? 'coupe' : /cabrio|open/.test(inr) ? 'cabrio' : /suv|terrein/.test(inr) ? 'suv' : '';
+    if (/bedrijf|bestel/i.test(String(a.voertuigsoort || '')) || /bestel/.test(inr)) o.fill.kind = 'util';
+    var apk = rdwDate(a.vervaldatum_apk);
+    if (a.catalogusprijs) o.info.push(['Prix catalogue neuf', num(Number(a.catalogusprijs)) + ' €']);
+    if (a.eerste_kleur) o.info.push(['Couleur', T(a.eerste_kleur)]);
+    if (apk) o.info.push(['Contrôle technique (APK) jusqu\'au', apk.txt]);
+    if (a.massa_rijklaar) o.info.push(['Masse en ordre de marche', a.massa_rijklaar + ' kg']);
+    if (a.tellerstandoordeel) o.info.push(['Kilométrage (jugement officiel)', /logisch/i.test(a.tellerstandoordeel) ? 'Logique' : /onlogisch/i.test(a.tellerstandoordeel) ? 'Illogique (fraude possible)' : a.tellerstandoordeel]);
+    if (a.openstaande_terugroepactie_indicator) o.info.push(['Rappel constructeur en cours', /ja/i.test(a.openstaande_terugroepactie_indicator) ? 'Oui' : 'Non']);
+    if (a.export_indicator) o.info.push(['Exporté', /ja/i.test(a.export_indicator) ? 'Oui' : 'Non']);
+    if (a.taxi_indicator && /ja/i.test(a.taxi_indicator)) o.info.push(['Ancien taxi', 'Oui']);
+    return o;
+  }
+  function rdwLookup(c) {
+    rdwLast = c;
+    function get(ds) { return timedFetch('https://opendata.rdw.nl/resource/' + ds + '.json?kenteken=' + encodeURIComponent(c), 9000).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+    function show(html) { rdwInfo = { compact: c, html: html }; var b = $('#online'); if (b) b.innerHTML = html; }
+    return Promise.all([get('m9d7-ebf2'), get('8ys7-d773').catch(function () { return []; })]).then(function (r) {
+      if (!r[0] || !r[0].length) { show('<div class="note warn">Plaque absente du registre néerlandais RDW. Vérifiez la saisie.</div>'); return; }
+      var m = rdwMap(r[0][0], r[1] || []), v = state.v, filled = [];
+      Object.keys(m.fill).forEach(function (k) { if (m.fill[k] && !v[k]) { v[k] = m.fill[k]; filled.push(k); } });
+      save(); renderTab(true); recompute(); renderSummary();
+      show('<div class="note good"><b>Registre néerlandais RDW (gratuit).</b> Fiche complétée : ' + (filled.length ? esc(filled.join(', ')) : 'rien de nouveau (champs déjà remplis)') + '. Saisissez le kilométrage lu au compteur.</div><dl class="kv">' + m.info.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>');
+      var b2 = $('#online'); if (b2) b2.innerHTML = rdwInfo.html;
+    }).catch(function (err) { rdwLast = ''; show('<div class="note warn">Registre RDW indisponible (' + esc(err && err.name === 'AbortError' ? 'délai dépassé' : 'réseau bloqué ou service hors ligne') + '). Renseignez les champs à la main.</div>'); });
+  }
+  /* Lecture d'une plaque dans un texte issu de la reconnaissance de caractères */
+  function plateFromText(txt) {
+    var up = String(txt || '').toUpperCase(), toL = { 0: 'O', 1: 'I', 5: 'S', 8: 'B', 2: 'Z', 6: 'G' }, toD = { O: 0, Q: 0, D: 0, I: 1, L: 1, S: 5, B: 8, Z: 2, G: 6 };
+    var lines = up.split(/[\n\r]+/).map(function (l) { return l.replace(/[^A-Z0-9]/g, ''); }).filter(function (l) { return l.length >= 6; }), all = up.replace(/[^A-Z0-9]/g, ''), pool = lines.concat([all]), i, k, w;
+    for (i = 0; i < pool.length; i++) { var m = /[A-Z]{2}\d{3}[A-Z]{2}/.exec(pool[i]); if (m) return { plate: m[0].slice(0, 2) + '-' + m[0].slice(2, 5) + '-' + m[0].slice(5), kind: 'FR' }; }
+    for (i = 0; i < pool.length; i++) for (k = 0; k + 7 <= pool[i].length && k < 20; k++) {
+      w = pool[i].slice(k, k + 7).split('').map(function (ch, j) { var isL = j < 2 || j > 4; if (isL) return /\d/.test(ch) ? (toL[ch] || '?') : ch; return /[A-Z]/.test(ch) ? (toD[ch] !== undefined ? String(toD[ch]) : '?') : ch; }).join('');
+      if (/^[A-Z]{2}\d{3}[A-Z]{2}$/.test(w) && !/[IOU]/.test(w.slice(0, 2) + w.slice(5))) return { plate: w.slice(0, 2) + '-' + w.slice(2, 5) + '-' + w.slice(5), kind: 'FR', approx: true };
+    }
+    for (i = 0; i < pool.length; i++) for (k = 0; k + 6 <= pool[i].length && k < 20; k++) { w = pool[i].slice(k, k + 6); if (/\d/.test(w) && /[A-Z]/.test(w) && nlFormat(w)) return { plate: nlFormat(w), kind: 'NL' }; }
+    var old = /(\d{1,4})\s*([A-Z]{1,3})\s*(\d{2}|2A|2B)/.exec(up.replace(/[-.]/g, ' ')); if (old) return { plate: old[1] + ' ' + old[2] + ' ' + old[3], kind: 'FR-old' };
+    return null;
+  }
+  var OCR_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  function loadOcr() {
+    return new Promise(function (res, rej) {
+      if (window.Tesseract) return res(window.Tesseract);
+      var sc = document.createElement('script'); sc.src = OCR_URL; sc.onload = function () { window.Tesseract ? res(window.Tesseract) : rej(new Error('moteur absent')); }; sc.onerror = function () { rej(new Error('moteur de lecture non téléchargeable (réseau)')); }; document.head.appendChild(sc);
+    });
+  }
+  function prepImage(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { var sc = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc); var cx = cv.getContext('2d'); cx.filter = 'grayscale(1) contrast(1.6)'; cx.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); res(cv); };
+      im.onerror = function () { URL.revokeObjectURL(url); rej(new Error('image illisible')); }; im.src = url;
+    });
+  }
+  function scanPlate(file) {
+    var box = $('#scanMsg'); if (!file || !box) return;
+    box.innerHTML = '<p class="hint">Lecture de la plaque… (la première fois, le moteur se télécharge, quelques secondes)</p>';
+    var T, worker;
+    loadOcr().then(function (t) { T = t; return prepImage(file); }).then(function (cv) {
+      return T.createWorker('eng').then(function (w) { worker = w; return w.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ', tessedit_pageseg_mode: '11' }); }).then(function () { return worker.recognize(cv); });
+    }).then(function (r) {
+      var txt = r && r.data ? r.data.text : '', f = plateFromText(txt), b = $('#scanMsg'); if (worker) worker.terminate();
+      if (!b) return;
+      if (!f) { b.innerHTML = '<div class="note warn">Plaque non lue. Cadrez la plaque de près, bien droite et éclairée, puis réessayez, ou saisissez-la à la main.</div>'; return; }
+      state.v.input = f.plate; save(); renderTab(true); updateDetect(); live();
+      var b2 = $('#scanMsg'); if (b2) b2.innerHTML = '<div class="note ' + (f.approx ? 'warn' : 'good') + '">Plaque lue : <b>' + esc(f.plate) + '</b>. Vérifiez-la' + (f.approx ? ' (lecture incertaine)' : '') + ' avant de continuer.</div>';
+    }).catch(function (err) { if (worker) try { worker.terminate(); } catch (e) { /* ignoré */ } var b = $('#scanMsg'); if (b) b.innerHTML = '<div class="note bad">Scan impossible : ' + esc(err && err.message || 'erreur') + '. Saisissez la plaque à la main.</div>'; });
+  }
+
   function decodeOnline() {
     var box = $('#online'); if (!box) return;
     var vin = state.v.vin; if (!vin) return;
@@ -1916,7 +2019,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   /* ---------- Recherche automatique ---------- */
   var KEY_AP = 'estimauto.v1.sources';
   var AP_COUNTRY = { FR: 'F', DE: 'D', BE: 'B', ES: 'E', IT: 'I', NL: 'NL', AT: 'A', LU: 'LUX', CH: 'CH', PT: 'P' };
-  var AP_NAME = { FR: 'France', DE: 'Allemagne', BE: 'Belgique', ES: 'Espagne', IT: 'Italie', NL: 'Pays-Bas', AT: 'Autriche', LU: 'Luxembourg', CH: 'Suisse', PT: 'Portugal' };
+  var AP_NAME = { FR: 'France', DE: 'Allemagne', BE: 'Belgique', ES: 'Espagne', IT: 'Italie', NL: 'Pays-Bas', AT: 'Autriche', LU: 'Luxembourg', CH: 'Suisse', PT: 'Portugal', EU: 'Europe entière (.com)' };
   var FAMILIES = ['puretech', 'bluehdi', 'tdi', 'tsi', 'tfsi', 'tce', 'dci', 'hdi', 'cdti', 'tdci', 'ecoboost', 'ecoblue', 'mpi', 'crdi', 'jtd', 'multijet', 'skyactiv', 'vtec', 'gdi', 'ecotec', 'thp', 'vti', 'dtec', 'sce', 'tgdi', 'mhev', 'cdi'];
   function slug(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
   function apFuel(s) { s = String(s || '').toLowerCase(); if (!s) return ''; if (/hybrid|hybride/.test(s)) return /plug|rechar|phev/.test(s) ? 'phev' : 'hybrid'; if (/diesel/.test(s)) return 'diesel'; if (/electr|élec|elektr/.test(s)) return 'electric'; if (/lpg|gpl|cng|erdgas|autogas|gaz/.test(s)) return 'gas'; if (/petrol|gasoline|benz|essence|gasolina|superplus|super/.test(s)) return 'petrol'; return ''; }
@@ -1977,7 +2080,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     var v = state.v, t = state.tol, pw = toNum(v.power);
     var en = apFuel(v.energy), gb = apGear(v.gearbox);
     var fam = FAMILIES.filter(function (f) { return new RegExp('\\b' + f + '\\b', 'i').test(v.trim || ''); });
-    return { make: canonMake(v.make), model: v.model.trim(), nmakes: [normTxt(v.make), normTxt(canonMake(v.make))], year: toNum(v.year), km: toNum(v.km), fuel: en, gear: gb, power: isFinite(pw) ? pw : null, litres: litres(v.trim),
+    return { make: canonMake(v.make), model: v.model.trim(), kind: state.v.kind === 'util' ? 'util' : 'car', nmakes: [normTxt(v.make), normTxt(canonMake(v.make))], year: toNum(v.year), km: toNum(v.km), fuel: en, gear: gb, power: isFinite(pw) ? pw : null, litres: litres(v.trim),
       fam: fam, doors: toNum(v.doors), seats: toNum(v.seats), finish: normTxt(v.finish), body: v.body || '', sellerPref: v.sellerPref || '', nmake: normTxt(v.make), nmodel: normTxt(v.model),
       tol: { finish: t.finish, body: t.body, year: tolNum(t.year, 1), km: tolNum(t.km, 20000), power: tolNum(t.power, 0), disp: t.disp, fuel: t.fuel, gearbox: t.gearbox, doors: t.doors, seats: t.seats, unknown: t.unknown, widen: t.widen !== 'no' } };
   }
@@ -2119,18 +2222,19 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     else obj.slice(0, 400).forEach(sub);
   }
   /* Secours : lecture du texte visible des cartes d'annonces (<article>) quand aucun JSON n'est exploitable. */
-  function parseCards(html, base) {
+  function parseCards(html, base, cur) {
+    var tok = CUR_TOK[cur || 'EUR'] || CUR_TOK.EUR, rate = FX[cur || 'EUR'] || 1, NUM = '(\\d{1,3}(?:[ .,]\\d{3}){0,' + (rate >= 20 ? 2 : 1) + '}|\\d+)', PRE = new RegExp('(?:' + tok + ')\\s*' + NUM), POST = new RegExp(NUM + '\\s*(?:' + tok + ')');
     var out = [], parts = String(html).split(/<article\b/i).slice(1);
     if (parts.length < 3) { var alt = String(html).split(/<(?:li|div|section)\b[^>]*\bclass="(?:[^"]*\s)?(?:card|listing|result|item|advert|vehicle|ad-item|search-result|ad)(?:\s[^"]*)?"[^>]*>/i).slice(1); if (alt.length > parts.length) parts = alt; }
     parts.forEach(function (c) {
       var end = c.search(/<\/article>/i); if (end > 0) c = c.slice(0, end);
       var txt = c.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;|&#8239;/g, ' ').replace(/&euro;/g, '€').replace(/&amp;/g, '&').replace(/[\s\u00a0\u202f]+/g, ' ');
-      var pm = /(?:€|EUR)\s*(\d{1,3}(?:[ .,]\d{3})?|\d+)|(\d{1,3}(?:[ .,]\d{3})?|\d+)\s*(?:€|EUR)/.exec(txt), km = /(\d{1,3}(?:[ .,]\d{3})?|\d+)\s*km\b/i.exec(txt), dm = /(?:^|\D)(0?[1-9]|1[0-2])\s*[\/.-]\s*(20\d\d|19\d\d)(?!\d)/.exec(txt);
+      var pm0 = POST.exec(txt) || PRE.exec(txt), pm = pm0 ? [pm0[0], pm0[1]] : null, km = /(\d{1,3}(?:[ .,]\d{3})?|\d+)\s*km\b/i.exec(txt), dm = /(?:^|\D)(0?[1-9]|1[0-2])\s*[\/.-]\s*(20\d\d|19\d\d)(?!\d)/.exec(txt);
       var yo = null, restTxt = txt;
       if (pm) restTxt = restTxt.replace(pm[0], ' '); if (km) restTxt = restTxt.replace(km[0], ' ');
       if (!dm) { var ym2 = /(?:^|\s)(20[0-2]\d|19[89]\d)(?=\s|$)/.exec(restTxt); if (ym2) yo = Number(ym2[1]); }
       if (!pm || !km || (!dm && !yo)) return;
-      var price = toN(pm[1] || pm[2]), mil = toN(km[1]); if (price === null || price < 300 || price > 500000 || mil === null || mil > 800000) return;
+      var price = toN(pm[1] || pm[2]), mil = toN(km[1]); if (price === null || price / rate < 300 || price / rate > 500000 || mil === null || mil > 800000) return;
       var pw = /(\d{2,3})\s*kW\s*\(\s*(\d{2,3})\s*(?:CH|ch|PS|ps|hp|HP|cv)/.exec(txt), hp = pw ? Number(pw[2]) : parsePw(txt);
       var fm = /(diesel|essence|benzin|benzina|gasolina|gasoil|elektro|[ée]lectrique|hybride|hybrid|gpl|lpg|cng)/i.exec(txt), gm = /(automatique|automatik|automatic|automatico|automático|manuelle|schaltgetriebe|handschaltung|manual|manuale|manuell)/i.exec(txt);
       var um = /href="([^"#]*\/(?:offres|angebote|aanbod|offerte|annunci|ofertas|oferta|anuncio)\/[^"#]*)"/i.exec(c), url = ''; if (um) { try { url = new URL(um[1].replace(/&amp;/g, '&'), base).href; } catch (e) { url = ''; } }
@@ -2139,10 +2243,10 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     });
     return out;
   }
-  function parseHtmlListings(html, base) {
+  function parseHtmlListings(html, base, cur) {
     var out = [], re = /<script\b[^>]*>([\s\S]*?)<\/script>/gi, m;
     while ((m = re.exec(html))) { var b = m[1].trim(); if (b.length < 40 || (b[0] !== '{' && b[0] !== '[')) continue; try { walkJson(JSON.parse(b), base, out, 0); } catch (e) { /* script non JSON */ } }
-    var cards = out.length >= 12 ? [] : parseCards(html, base);
+    var cards = out.length >= 12 ? [] : parseCards(html, base, cur);
     return cards.length > out.length ? cards : out;
   }
   /* API de recherche interne de Marktplaats / 2dehands : { listings: [ { title, priceInfo:{priceCents}, attributes:[{key,value}], vipUrl } ] } */
@@ -2159,7 +2263,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
         title: String(l.title || '') + ' ' + String(l.categorySpecificDescription || ''), url: u, body: a.body || a.carrosserie || '', seller_type: sel.isVerified === undefined ? (l.traits && l.traits.indexOf('PROFESSIONAL') >= 0 ? 'dealer' : '') : '' };
     }).filter(Boolean);
   }
-  var AS24_TLD = { FR: ['fr', 'F'], DE: ['de', 'D'], BE: ['be', 'B'], ES: ['es', 'E'], IT: ['it', 'I'], NL: ['nl', 'NL'], AT: ['at', 'A'], LU: ['lu', 'L'], PT: ['pt', 'P'] };
+  var AS24_TLD = { FR: ['fr', 'F'], DE: ['de', 'D'], BE: ['be', 'B'], ES: ['es', 'E'], IT: ['it', 'I'], NL: ['nl', 'NL'], AT: ['at', 'A'], LU: ['lu', 'L'], PT: ['pt', 'P'], EU: ['com', 'D%2CA%2CB%2CE%2CF%2CI%2CL%2CNL'] };
   function r5(x) { return Math.round(x / 5000) * 5000; }
   function as24Relay(cc) {
     return function (q) {
@@ -2167,11 +2271,11 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       var kmp = '';
       if (q.tol.km !== null) { var span = q.tol.km * (q.tol.widen ? 1.5 : 1); kmp = '&kmfrom=' + Math.max(0, r5(q.km - span)) + '&kmto=' + (r5(q.km + span) + 2500); }
       for (var pg = 1; pg <= 5; pg++) {
-        var u = 'https://www.autoscout24.' + t[0] + '/lst/' + slug(q.make) + '/' + slug(q.model) + '?atype=C&cy=' + t[1] + '&damaged_listing=exclude&desc=0&fregfrom=' + y1 + '&fregto=' + y2 + kmp + '&sort=standard&ustate=N%2CU&page=' + pg;
+        var u = 'https://www.autoscout24.' + t[0] + '/lst/' + slug(q.make) + '/' + slug(q.model) + '?atype=' + (q.kind === 'util' ? 'X' : 'C') + '&cy=' + t[1] + '&damaged_listing=exclude&desc=0&fregfrom=' + y1 + '&fregto=' + y2 + kmp + '&sort=standard&ustate=N%2CU&page=' + pg;
         var F = { petrol: 'B', diesel: 'D', electric: 'E', gas: 'L' }[q.fuel]; if (F && q.tol.fuel === 'strict') u += '&fuel=' + F;
         if (q.gear && q.tol.gearbox === 'strict') u += '&gear=' + (q.gear === 'auto' ? 'A' : 'M');
         if (q.power && q.tol.power !== null) { var m = Math.max(3, Math.round(q.tol.power / 100 * q.power)); u += '&powertype=hp&powerfrom=' + (q.power - m) + '&powerto=' + (q.power + m); }
-        var alt = pg === 1 ? 'https://www.autoscout24.' + t[0] + '/lst/' + slug(q.make) + '/' + slug(q.model) + '?atype=C&cy=' + t[1] + '&damaged_listing=exclude&desc=0&fregfrom=' + y1 + '&fregto=' + y2 + '&sort=standard&ustate=N%2CU&page=1' : null;
+        var alt = pg === 1 ? 'https://www.autoscout24.' + t[0] + '/lst/' + slug(q.make) + '/' + slug(q.model) + '?atype=' + (q.kind === 'util' ? 'X' : 'C') + '&cy=' + t[1] + '&damaged_listing=exclude&desc=0&fregfrom=' + y1 + '&fregto=' + y2 + '&sort=standard&ustate=N%2CU&page=1' : null;
         jobs.push({ url: u, kind: 'html', base: 'https://www.autoscout24.' + t[0], alt: alt });
       }
       return jobs;
@@ -2191,7 +2295,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     }
     return jobs;
   }
-  function pagedRelay(mk, pages) { return function (q) { var jobs = []; for (var pg = 1; pg <= pages; pg++) jobs.push({ url: mk(q, pg), kind: 'html', base: mk(q, 1).split('/').slice(0, 3).join('/') }); return jobs; }; }
+  function pagedRelay(mk, pages, cur) { return function (q) { var jobs = []; for (var pg = 1; pg <= pages; pg++) jobs.push({ url: mk(q, pg), kind: 'html', cur: cur || 'EUR', base: mk(q, 1).split('/').slice(0, 3).join('/') }); return jobs; }; }
   var PUBLIC_PROXIES = [
     function (u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
     function (u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); },
@@ -2234,7 +2338,19 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     }).catch(function (err) { if (err && err.name === 'AbortError') { var e3 = new Error('Délai dépassé'); e3.code = 'delai'; throw e3; } if (err && !err.code) { err.code = 'reseau'; err.message = 'Relais injoignable (vérifiez son adresse)'; } throw err; });
   }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-  function parseJob(j, txt) { return j.kind === 'lrp' ? parseLrp(txt, j.base) : parseHtmlListings(txt, j.base); }
+  var FX = { EUR: 1, PLN: 4.25, CZK: 24.3, HUF: 395, DKK: 7.46, SEK: 11, NOK: 11.7, CHF: 0.93, RON: 5.1, GBP: 0.87 }, KEY_FX = 'estimauto.v1.fx';
+  var CUR_TOK = { EUR: '€|EUR', PLN: 'zł|PLN|zl', CZK: 'Kč|CZK', HUF: 'Ft|HUF', DKK: 'kr\\.?|DKK', SEK: 'kr|SEK', NOK: 'kr|NOK', CHF: 'CHF|Fr\\.', RON: 'lei|RON', GBP: '£|GBP' };
+  (function () { try { var o = JSON.parse(lsGet(KEY_FX) || 'null'); if (o && o.r) for (var k in o.r) if (isFinite(o.r[k]) && o.r[k] > 0) FX[k] = o.r[k]; } catch (e) { /* taux par défaut */ } })();
+  function fxRefresh() {
+    try { var o = JSON.parse(lsGet(KEY_FX) || 'null'); if (o && Date.now() - o.t < 864e5) return; } catch (e) { /* ignoré */ }
+    timedFetch('https://api.frankfurter.dev/v1/latest?base=EUR', 6000).then(function (r) { return r.json(); }).then(function (j) { if (j && j.rates) { for (var k in FX) if (j.rates[k] > 0) FX[k] = j.rates[k]; lsSet(KEY_FX, JSON.stringify({ t: Date.now(), r: FX })); } }).catch(function () { /* taux par défaut */ });
+  }
+  function parseJob(j, txt) {
+    var got = j.kind === 'lrp' ? parseLrp(txt, j.base) : parseHtmlListings(txt, j.base, j.cur);
+    var rate = FX[j.cur || 'EUR'] || 1;
+    if (rate !== 1) got = got.map(function (x) { x.price_eur = Math.round(x.price_eur / rate); return x; }).filter(function (x) { return x.price_eur >= 300 && x.price_eur <= 500000; });
+    return got;
+  }
   /* Relais personnel d'abord ; si le site le refuse ou si la page n'est pas exploitable, deuxième essai par les passerelles publiques (autre origine). */
   function structureHint(html) {
     var h = [];
@@ -2284,10 +2400,13 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   function yearOf(x) { var m = /(\d{4})/.exec(String(x || '')); return m ? Number(m[1]) : NaN; }
   /* ---------- Sources : uniquement des lectures de pages publiques, sans compte payant ni crédit ---------- */
   function S(id, group, short, country, level, relay, note) { return { id: id, group: group, name: short.replace(/ \(.*\)$/, ''), short: short, country: country, level: level, relay: relay, note: note || '', checkModel: true }; }
-  function as24Source(cc) { return { id: 'as24-' + cc, group: 'AutoScout24', name: 'AutoScout24 ' + AP_NAME[cc], short: AP_NAME[cc], country: cc, level: 'lu', relay: as24Relay(cc), note: '', checkModel: false }; }
+  function as24Source(cc) { return { id: 'as24-' + cc, group: 'AutoScout24', name: 'AutoScout24 ' + AP_NAME[cc], short: AP_NAME[cc], country: cc, level: cc === 'EU' ? 'essai' : 'lu', relay: as24Relay(cc), note: '', checkModel: false, kinds: ['car', 'util'] }; }
   function enc(x) { return encodeURIComponent(x); }
+  function P(id, group, short, cc, cur, kinds, mk) { var x = S(id, group, short, cc, 'essai', pagedRelay(mk, 2, cur)); x.kinds = kinds; x.cur = cur; return x; }
+  function curKind() { return state.v.kind === 'util' ? 'util' : 'car'; }
+  function kindOk(x) { return (x.kinds || ['car']).indexOf(curKind()) >= 0; }
   var SOURCES = [
-    as24Source('FR'), as24Source('DE'), as24Source('ES'), as24Source('IT'), as24Source('NL'), as24Source('AT'), as24Source('LU'),
+    as24Source('FR'), as24Source('DE'), as24Source('ES'), as24Source('IT'), as24Source('NL'), as24Source('AT'), as24Source('LU'), as24Source('EU'),
     S('standvirtual', 'Portugal', 'Standvirtual (Portugal)', 'PT', 'essai', svRelay),
     S('2dehands', 'Belgique', '2dehands (Belgique)', 'BE', 'lu', lrpRelay('2dehands.be')),
     S('2ememain', 'Belgique', '2ememain (Belgique)', 'BE', 'lu', lrpRelay('2ememain.be')),
@@ -2296,7 +2415,24 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     S('autotrack', 'Pays-Bas', 'AutoTrack (Pays-Bas)', 'NL', 'lu', pagedRelay(function (q, pg) { return 'https://www.autotrack.nl/aanbod/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }, 3)),
     S('willhaben', 'Autriche', 'Willhaben (Autriche)', 'AT', 'essai', pagedRelay(function (q, pg) { return 'https://www.willhaben.at/iad/gebrauchtwagen/auto/gebrauchtwagenboerse?keyword=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }, 3)),
     S('subito', 'Italie', 'Subito (Italie)', 'IT', 'essai', pagedRelay(function (q, pg) { return 'https://www.subito.it/annunci-italia/vendita/auto/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?o=' + pg : ''); }, 3)),
-    S('carzone', 'Irlande', 'Carzone (Irlande)', 'IE', 'lu', pagedRelay(function (q, pg) { return 'https://www.carzone.ie/used-cars/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }, 3))
+    S('carzone', 'Irlande', 'Carzone (Irlande)', 'IE', 'lu', pagedRelay(function (q, pg) { return 'https://www.carzone.ie/used-cars/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }, 3)),
+    P('otomoto', 'Pologne', 'Otomoto (Pologne)', 'PL', 'PLN', ['car', 'util'], function (q, pg) { return 'https://www.otomoto.pl/' + (q.kind === 'util' ? 'dostawcze' : 'osobowe') + '/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('autovit', 'Roumanie', 'Autovit (Roumanie)', 'RO', 'RON', ['car'], function (q, pg) { return 'https://www.autovit.ro/autoturisme/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('sauto', 'Tchéquie', 'Sauto (Tchéquie)', 'CZ', 'CZK', ['car', 'util'], function (q, pg) { return 'https://www.sauto.cz/inzerce/' + (q.kind === 'util' ? 'uzitkove' : 'osobni') + '/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?strana=' + pg : ''); }),
+    P('hasznaltauto', 'Hongrie', 'HasznaltAuto (Hongrie)', 'HU', 'HUF', ['car'], function (q, pg) { return 'https://www.hasznaltauto.hu/szemelyauto/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '/page' + pg : ''); }),
+    P('bilbasen', 'Danemark', 'Bilbasen (Danemark)', 'DK', 'DKK', ['car', 'util'], function (q, pg) { return 'https://www.bilbasen.dk/brugt/' + (q.kind === 'util' ? 'varebil' : 'bil') + '/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('finn', 'Norvège', 'Finn.no (Norvège)', 'NO', 'NOK', ['car', 'util'], function (q, pg) { return 'https://www.finn.no/mobility/search/' + (q.kind === 'util' ? 'van' : 'car') + '?q=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }),
+    P('as24ch', 'Suisse', 'AutoScout24 (Suisse)', 'CH', 'CHF', ['car', 'util'], function (q, pg) { return 'https://www.autoscout24.ch/fr/s/mo-' + slug(q.model) + '/mk-' + slug(q.make) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('autotrader-nl', 'Pays-Bas', 'AutoTrader (Pays-Bas)', 'NL', 'EUR', ['car'], function (q, pg) { return 'https://www.autotrader.nl/auto/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('autowereld', 'Pays-Bas', 'Autowereld (Pays-Bas)', 'NL', 'EUR', ['car'], function (q, pg) { return 'https://www.autowereld.nl/aanbod/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('gocar', 'Belgique', 'GoCar (Belgique)', 'BE', 'EUR', ['car'], function (q, pg) { return 'https://www.gocar.be/fr/voitures-occasion/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('autotrader-ie', 'Irlande', 'AutoTrader (Irlande)', 'IE', 'EUR', ['car'], function (q, pg) { return 'https://www.autotrader.ie/cars/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('carsie', 'Irlande', 'Cars.ie (Irlande)', 'IE', 'EUR', ['car'], function (q, pg) { return 'https://www.cars.ie/used-cars/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('aramis', 'France', 'Aramis Auto (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.aramisauto.com/achat/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('spoticar', 'France', 'Spoticar (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.spoticar.fr/voitures-occasion/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('automobileit', 'Italie', 'Automobile.it (Italie)', 'IT', 'EUR', ['car'], function (q, pg) { return 'https://www.automobile.it/' + slug(q.make) + '/' + slug(q.model) + '-usate' + (pg > 1 ? '?page=' + pg : ''); }),
+    P('flexicar', 'Espagne', 'Flexicar (Espagne)', 'ES', 'EUR', ['car'], function (q, pg) { return 'https://www.flexicar.es/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?page=' + pg : ''); }),
+    P('truckscout', 'Utilitaires', 'TruckScout24 (utilitaires)', 'DE', 'EUR', ['util'], function (q, pg) { return 'https://www.truckscout24.fr/transporter/occasion/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); })
   ];
   var KEY_H = 'estimauto.v1.health';
   var PAUSE_AFTER = 3;
@@ -2305,7 +2441,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   var SRC_SURE = SOURCES.filter(function (x) { return x.level === 'lu'; }).map(function (x) { return x.id; });
   function srcClean(a) { var o = (Array.isArray(a) ? a : SRC_ALL).filter(function (id) { return !!srcById(id); }); return o.length ? o : SRC_ALL.slice(); }
   (function () {
-    try { var o = JSON.parse(lsGet(KEY_AP) || lsGet('estimauto.v1.apify') || '{}'); auto.sources = srcClean(o.src); auto.relayUrl = typeof o.ru === 'string' ? o.ru : ''; auto.relayKey = typeof o.rk === 'string' ? o.rk : ''; }
+    try { var o = JSON.parse(lsGet(KEY_AP) || lsGet('estimauto.v1.apify') || '{}'); auto.sources = srcClean(o.src); if (Array.isArray(o.seen)) SRC_ALL.forEach(function (id) { if (o.seen.indexOf(id) < 0 && auto.sources.indexOf(id) < 0) auto.sources.push(id); }); auto.relayUrl = typeof o.ru === 'string' ? o.ru : ''; auto.relayKey = typeof o.rk === 'string' ? o.rk : ''; }
     catch (e) { auto.sources = SRC_ALL.slice(); auto.relayUrl = ''; auto.relayKey = ''; }
     try { auto.health = JSON.parse(lsGet(KEY_H) || '{}') || {}; } catch (e2) { auto.health = {}; }
     if (typeof auto.health !== 'object') auto.health = {};
@@ -2314,9 +2450,9 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     apPersist();
   })();
 
-  function apPersist() { lsSet(KEY_AP, JSON.stringify({ src: auto.sources, ru: auto.relayUrl, rk: auto.relayKey })); lsSet(KEY_H, JSON.stringify(auto.health || {})); }
+  function apPersist() { lsSet(KEY_AP, JSON.stringify({ src: auto.sources, ru: auto.relayUrl, rk: auto.relayKey, seen: SRC_ALL })); lsSet(KEY_H, JSON.stringify(auto.health || {})); }
   function paused(id) { return ((auto.health[id] || {}).f || 0) >= PAUSE_AFTER; }
-  function activeSources() { return auto.sources.map(srcById).filter(Boolean); }
+  function activeSources() { return auto.sources.map(srcById).filter(function (x) { return x && kindOk(x); }); }
 
   function relaySearch() {
     var v = state.v, miss = [];
@@ -2379,8 +2515,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       '<p class="hint">Gardez l\'application ouverte. Chaque marché est lu avec des pauses pour ne pas être bloqué.</p></div>';
   }
   function searchCard() {
-    var n = SOURCES.length, act = activeSources(), anyP = SOURCES.some(function (x) { return paused(x.id); });
-    var groups = []; SOURCES.forEach(function (x) { if (groups.indexOf(x.group) < 0) groups.push(x.group); });
+    var vis = SOURCES.filter(kindOk), n = vis.length, act = activeSources(), anyP = SOURCES.some(function (x) { return paused(x.id); });
+    var groups = []; vis.forEach(function (x) { if (groups.indexOf(x.group) < 0) groups.push(x.group); });
     function chip(x) {
       var on = auto.sources.indexOf(x.id) >= 0, p = paused(x.id);
       return '<button type="button" class="src' + (on ? ' on' : '') + (p ? ' pz' : '') + '" data-act="toggle-src" data-src="' + x.id + '" aria-pressed="' + on + '"><i class="dot ' + (p ? 'pz' : x.level) + '"></i>' + esc(x.short) + '</button>';
@@ -2391,9 +2527,9 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     var h = '<section class="card"><div class="card-head"><h2><span class="step">5</span>Marchés interrogés</h2><span class="hint">' + act.length + ' / ' + n + ' actifs</span></div>' +
       (auto.relayUrl ? '<div class="note good"><b>Relais personnel actif.</b> Lecture rapide et sans limite pratique.</div>' : '<div class="note warn"><b>Mode sans installation.</b> Lecture via des passerelles publiques gratuites : ça marche sans rien configurer, mais c\'est plus lent et certains sites répondent moins bien. Pour une fiabilité maximale, ajoutez votre relais Cloudflare gratuit (une seule fois, 10 min : voir LISEZMOI).</div>') +
       '<details class="tol"' + (auto.relayUrl ? '' : ' open') + '><summary>Relais personnel (Cloudflare, gratuit)' + (auto.relayUrl ? ' : configuré ✓' : '') + '</summary><div style="margin-top:10px;display:grid;gap:10px">' + rf + '</div></details>';
-    groups.forEach(function (g) { h += '<div class="lbl">' + esc(g) + '</div><div class="srcs">' + SOURCES.filter(function (x) { return x.group === g; }).map(chip).join('') + '</div>'; });
+    groups.forEach(function (g) { h += '<div class="lbl">' + esc(g) + '</div><div class="srcs">' + vis.filter(function (x) { return x.group === g; }).map(chip).join('') + '</div>'; });
     h += '<div class="legend"><span><i class="dot lu"></i>lecture confirmée</span><span><i class="dot essai"></i>à confirmer (essai)</span><span><i class="dot pz"></i>en pause</span></div>' +
-      '<div class="row"><button type="button" class="btn sec sm" data-act="src-all">Tout cocher (' + n + ')</button><button type="button" class="btn sec sm" data-act="src-sure">Confirmés (' + SRC_SURE.length + ')</button><button type="button" class="btn sec sm" data-act="src-none">Aucun</button>' + (anyP ? '<button type="button" class="btn sec sm" data-act="src-reset">Réactiver les pauses</button>' : '') + '</div>' +
+      '<div class="row"><button type="button" class="btn sec sm" data-act="src-all">Tout cocher (' + n + ')</button><button type="button" class="btn sec sm" data-act="src-sure">Confirmés (' + SRC_SURE.filter(function (id) { return kindOk(srcById(id)); }).length + ')</button><button type="button" class="btn sec sm" data-act="src-none">Aucun</button>' + (anyP ? '<button type="button" class="btn sec sm" data-act="src-reset">Réactiver les pauses</button>' : '') + '</div>' +
       '<p class="hint"><b>Coût : 0 €</b>, aucun crédit, aucune limite mensuelle. Un site qui échoue 3 fois de suite est mis en pause automatiquement (la recherche reste rapide) ; vous pouvez le réactiver.</p>';
     h += tolCard() + '<div id="autoOut" aria-live="polite">' + auto.out + '</div></section>';
     return h;
@@ -2522,6 +2658,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
         case 'analyze': updateDetect(); save(); live(); if (state.v.vin) decodeOnline(); break;
         case 'use-year': state.v.year = btn.getAttribute('data-year'); save(); renderTab(true); live(); toast('Année ' + state.v.year + ' appliquée'); break;
         case 'decode': decodeOnline(); break;
+        case 'rdw': rdwLast = ''; updateDetect(); break;
+        case 'scan-plate': { var pf = $('#plateFile'); if (pf) pf.click(); break; }
         case 'auto-search': autoSearch(); break;
         case 'toggle-src': var sid = btn.getAttribute('data-src'), sx = auto.sources.indexOf(sid); if (sx >= 0) auto.sources.splice(sx, 1); else auto.sources.push(sid); apPersist(); renderTab(true); break;
         case 'src-all': auto.sources = SRC_ALL.slice(); apPersist(); renderTab(true); break;
@@ -2579,7 +2717,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   loadAll();
   var h0 = (location.hash || '').replace('#', '');
   if (VIEWS[h0]) tab = h0;
-  applyTheme(lsGet(KEY_T) || "auto");
+  window.__est = { plateFromText: plateFromText, nlFormat: nlFormat, detectAny: detectAny, rdwMap: rdwMap, SOURCES: SOURCES, FX: FX, apQuery: apQuery };
+  applyTheme(lsGet(KEY_T) || "auto"); fxRefresh();
   renderAll(false);
   updateDetect();
 })();
