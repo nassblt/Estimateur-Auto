@@ -2223,13 +2223,13 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   }
   /* Secours : lecture du texte visible des cartes d'annonces (<article>) quand aucun JSON n'est exploitable. */
   function parseCards(html, base, cur) {
-    var tok = CUR_TOK[cur || 'EUR'] || CUR_TOK.EUR, rate = FX[cur || 'EUR'] || 1, NUM = '(\\d{1,3}(?:[ .,]\\d{3}){0,' + (rate >= 20 ? 2 : 1) + '}|\\d+)', PRE = new RegExp('(?:' + tok + ')\\s*' + NUM), POST = new RegExp(NUM + '\\s*(?:' + tok + ')');
+    var tok = CUR_TOK[cur || 'EUR'] || CUR_TOK.EUR, rate = FX[cur || 'EUR'] || 1, NUM = '(\\d{1,3}(?:[ .,\']\\d{3}){0,' + (rate >= 20 ? 2 : 1) + '}|\\d+)', PRE = new RegExp('(?:' + tok + ')\\s*' + NUM), POST = new RegExp(NUM + '\\s*(?:' + tok + ')');
     var out = [], parts = String(html).split(/<article\b/i).slice(1);
     if (parts.length < 3) { var alt = String(html).split(/<(?:li|div|section)\b[^>]*\bclass="(?:[^"]*\s)?(?:card|listing|result|item|advert|vehicle|ad-item|search-result|ad)(?:\s[^"]*)?"[^>]*>/i).slice(1); if (alt.length > parts.length) parts = alt; }
     parts.forEach(function (c) {
       var end = c.search(/<\/article>/i); if (end > 0) c = c.slice(0, end);
-      var txt = c.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;|&#8239;/g, ' ').replace(/&euro;/g, '€').replace(/&amp;/g, '&').replace(/[\s\u00a0\u202f]+/g, ' ');
-      var pm0 = POST.exec(txt) || PRE.exec(txt), pm = pm0 ? [pm0[0], pm0[1]] : null, km = /(\d{1,3}(?:[ .,]\d{3})?|\d+)\s*km\b/i.exec(txt), dm = /(?:^|\D)(0?[1-9]|1[0-2])\s*[\/.-]\s*(20\d\d|19\d\d)(?!\d)/.exec(txt);
+      var txt = c.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;|&#8239;/g, ' ').replace(/&euro;/g, '€').replace(/&#x27;|&#39;|&apos;|’/g, "'").replace(/&amp;/g, '&').replace(/[\s\u00a0\u202f]+/g, ' ');
+      var pm0 = POST.exec(txt) || PRE.exec(txt), pm = pm0 ? [pm0[0], pm0[1]] : null, km = /(\d{1,3}(?:[ .,']\d{3})?|\d+)\s*km\b/i.exec(txt), dm = /(?:^|\D)(0?[1-9]|1[0-2])\s*[\/.-]\s*(20\d\d|19\d\d)(?!\d)/.exec(txt);
       var yo = null, restTxt = txt;
       if (pm) restTxt = restTxt.replace(pm[0], ' '); if (km) restTxt = restTxt.replace(km[0], ' ');
       if (!dm) { var ym2 = /(?:^|\s)(20[0-2]\d|19[89]\d)(?=\s|$)/.exec(restTxt); if (ym2) yo = Number(ym2[1]); }
@@ -2418,20 +2418,10 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     S('carzone', 'Irlande', 'Carzone (Irlande)', 'IE', 'lu', pagedRelay(function (q, pg) { return 'https://www.carzone.ie/used-cars/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }, 3)),
     P('otomoto', 'Pologne', 'Otomoto (Pologne)', 'PL', 'PLN', ['car', 'util'], function (q, pg) { return 'https://www.otomoto.pl/' + (q.kind === 'util' ? 'dostawcze' : 'osobowe') + '/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     P('autovit', 'Roumanie', 'Autovit (Roumanie)', 'RO', 'RON', ['car'], function (q, pg) { return 'https://www.autovit.ro/autoturisme/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    P('sauto', 'Tchéquie', 'Sauto (Tchéquie)', 'CZ', 'CZK', ['car', 'util'], function (q, pg) { return 'https://www.sauto.cz/inzerce/' + (q.kind === 'util' ? 'uzitkove' : 'osobni') + '/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?strana=' + pg : ''); }),
-    P('hasznaltauto', 'Hongrie', 'HasznaltAuto (Hongrie)', 'HU', 'HUF', ['car'], function (q, pg) { return 'https://www.hasznaltauto.hu/szemelyauto/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '/page' + pg : ''); }),
-    P('bilbasen', 'Danemark', 'Bilbasen (Danemark)', 'DK', 'DKK', ['car', 'util'], function (q, pg) { return 'https://www.bilbasen.dk/brugt/' + (q.kind === 'util' ? 'varebil' : 'bil') + '/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     P('finn', 'Norvège', 'Finn.no (Norvège)', 'NO', 'NOK', ['car', 'util'], function (q, pg) { return 'https://www.finn.no/mobility/search/' + (q.kind === 'util' ? 'van' : 'car') + '?q=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }),
     P('as24ch', 'Suisse', 'AutoScout24 (Suisse)', 'CH', 'CHF', ['car', 'util'], function (q, pg) { return 'https://www.autoscout24.ch/fr/s/mo-' + slug(q.model) + '/mk-' + slug(q.make) + (pg > 1 ? '?page=' + pg : ''); }),
     P('autotrader-nl', 'Pays-Bas', 'AutoTrader (Pays-Bas)', 'NL', 'EUR', ['car'], function (q, pg) { return 'https://www.autotrader.nl/auto/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    P('autowereld', 'Pays-Bas', 'Autowereld (Pays-Bas)', 'NL', 'EUR', ['car'], function (q, pg) { return 'https://www.autowereld.nl/aanbod/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    P('gocar', 'Belgique', 'GoCar (Belgique)', 'BE', 'EUR', ['car'], function (q, pg) { return 'https://www.gocar.be/fr/voitures-occasion/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    P('autotrader-ie', 'Irlande', 'AutoTrader (Irlande)', 'IE', 'EUR', ['car'], function (q, pg) { return 'https://www.autotrader.ie/cars/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    P('carsie', 'Irlande', 'Cars.ie (Irlande)', 'IE', 'EUR', ['car'], function (q, pg) { return 'https://www.cars.ie/used-cars/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     P('aramis', 'France', 'Aramis Auto (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.aramisauto.com/achat/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    P('spoticar', 'France', 'Spoticar (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.spoticar.fr/voitures-occasion/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    P('automobileit', 'Italie', 'Automobile.it (Italie)', 'IT', 'EUR', ['car'], function (q, pg) { return 'https://www.automobile.it/' + slug(q.make) + '/' + slug(q.model) + '-usate' + (pg > 1 ? '?page=' + pg : ''); }),
-    P('flexicar', 'Espagne', 'Flexicar (Espagne)', 'ES', 'EUR', ['car'], function (q, pg) { return 'https://www.flexicar.es/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?page=' + pg : ''); }),
     P('truckscout', 'Utilitaires', 'TruckScout24 (utilitaires)', 'DE', 'EUR', ['util'], function (q, pg) { return 'https://www.truckscout24.fr/transporter/occasion/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); })
   ];
   var KEY_H = 'estimauto.v1.health';
