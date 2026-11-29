@@ -2283,7 +2283,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       var t = AS24_TLD[cc], w = q.tol.widen ? 1 : 0, y1 = q.year - q.tol.year - w, y2 = q.year + q.tol.year + w, jobs = [];
       var kmp = '';
       if (q.tol.km !== null) { var span = q.tol.km * (q.tol.widen ? 1.5 : 1); kmp = '&kmfrom=' + Math.max(0, r5(q.km - span)) + '&kmto=' + (r5(q.km + span) + 2500); }
-      for (var pg = 1; pg <= (cc === 'FR' ? 8 : 5); pg++) {
+      for (var pg = 1; pg <= (cc === 'FR' ? 8 : cc === 'LU' ? 2 : 5); pg++) {
         var u = 'https://www.autoscout24.' + t[0] + '/lst/' + slug(q.make) + '/' + slug(q.model) + '?atype=' + (q.kind === 'util' ? 'X' : 'C') + '&cy=' + t[1] + '&damaged_listing=exclude&desc=0&fregfrom=' + y1 + '&fregto=' + y2 + kmp + '&sort=standard&ustate=N%2CU&page=' + pg;
         var F = { petrol: 'B', diesel: 'D', electric: 'E', gas: 'L' }[q.fuel]; if (F && q.tol.fuel === 'strict') u += '&fuel=' + F;
         if (q.gear && q.tol.gearbox === 'strict') u += '&gear=' + (q.gear === 'auto' ? 'A' : 'M');
@@ -2450,14 +2450,15 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   function X(id, group, short, cc, cur, kinds, mk, pages) { var x = P(id, group, short, cc, cur, kinds, mk, pages); x.ext = true; return x; }
   function yr(q) { var w = q.tol.widen ? 1 : 0; return [q.year - q.tol.year - w, q.year + q.tol.year + w]; }
   function kmr(q) { if (q.tol.km === null) return null; var sp = q.tol.km * (q.tol.widen ? 1.5 : 1); return [Math.max(0, r5(q.km - sp)), r5(q.km + sp) + 2500]; }
+  function K(x, kinds) { x.kinds = kinds; return x; }
   function curKind() { return state.v.kind === 'util' ? 'util' : 'car'; }
   function kindOk(x) { return (x.kinds || ['car']).indexOf(curKind()) >= 0; }
   var SOURCES = [
     as24Source('FR'), as24Source('DE'), as24Source('ES'), as24Source('IT'), as24Source('NL'), as24Source('AT'), as24Source('LU'), as24Source('EU'),
     S('standvirtual', 'Portugal', 'Standvirtual (Portugal)', 'PT', 'essai', svRelay),
-    S('2dehands', 'Belgique', '2dehands (Belgique)', 'BE', 'lu', lrpRelay('2dehands.be')),
-    S('2ememain', 'Belgique', '2ememain (Belgique)', 'BE', 'lu', lrpRelay('2ememain.be')),
-    S('marktplaats', 'Pays-Bas', 'Marktplaats (Pays-Bas)', 'NL', 'lu', lrpRelay('marktplaats.nl')),
+    K(S('2dehands', 'Belgique', '2dehands (Belgique)', 'BE', 'lu', lrpRelay('2dehands.be')), ['car', 'util']),
+    K(S('2ememain', 'Belgique', '2ememain (Belgique)', 'BE', 'lu', lrpRelay('2ememain.be')), ['car', 'util']),
+    K(S('marktplaats', 'Pays-Bas', 'Marktplaats (Pays-Bas)', 'NL', 'lu', lrpRelay('marktplaats.nl')), ['car', 'util']),
     S('gaspedaal', 'Pays-Bas', 'Gaspedaal (Pays-Bas)', 'NL', 'lu', pagedRelay(function (q, pg) { return 'https://www.gaspedaal.nl/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }, 3)),
     S('autotrack', 'Pays-Bas', 'AutoTrack (Pays-Bas)', 'NL', 'lu', pagedRelay(function (q, pg) { return 'https://www.autotrack.nl/aanbod/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }, 3)),
     S('willhaben', 'Autriche', 'Willhaben (Autriche)', 'AT', 'essai', pagedRelay(function (q, pg) { return 'https://www.willhaben.at/iad/gebrauchtwagen/auto/gebrauchtwagenboerse?keyword=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }, 3)),
