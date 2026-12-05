@@ -2453,6 +2453,9 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     P('wandaloo', 'France', 'Wandaloo (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.wandaloo.com/files/voiture-occasion/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?page=' + pg : ''); }),
     P('largusocc', 'France', 'Largus occasion (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://occasion.largus.fr/recherche?q=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }),
     P('annoncesauto', 'France', 'Annonces Automobile (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.annonces-automobile.com/l-bm/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
+    P('topannonces', 'France', 'TopAnnonces (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.topannonces.fr/annonces/voitures/?q=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }),
+    P('vivastreet', 'France', 'Vivastreet (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.vivastreet.com/voitures-occasion/france/?q=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }),
+    P('autocadre', 'France', 'AutoCadre (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.autocadre.com/recherche?q=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }),
     P('aramis', 'France', 'Aramis Auto (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.aramisauto.com/achat/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
     K(S('2ememain', 'Belgique', '2ememain (Belgique)', 'BE', 'lu', lrpRelay('2ememain.be')), ['car', 'util'])
   ];
