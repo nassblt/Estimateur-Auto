@@ -2043,8 +2043,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     L.push('');
     rep.forEach(function (r) {
       var d = r.diag || {};
-      L.push('[' + r.name + '] ' + r.status + ' · lues : ' + (r.kept || 0) + ' · retenues : ' + (r.retained || 0) + ' · ' + (r.message || ''));
-      (r.sample || []).forEach(function (it) { L.push('  ex. : ' + it.price_eur + ' € · ' + it.mileage_km + ' km · ' + it.year + ' · ' + (it.fuel || '?') + ' · ' + (it.power_hp ? Math.round(it.power_hp) + ' ch' : '?') + ' · ' + (it.transmission || '?')); });
+      L.push('[' + r.name + '] ' + r.status + ' · lues : ' + (r.raw != null ? r.raw : (r.kept || 0)) + ' · retenues : ' + (r.retained || 0) + ' · ' + (r.message || ''));
+      (r.sample || []).forEach(function (it) { L.push('  ex. : ' + it.price_eur + ' € · ' + it.mileage_km + ' km · ' + it.year + ' · ' + (it.fuel || '?') + ' · ' + (it.power_hp ? Math.round(it.power_hp) + ' ch' : '?') + ' · ' + (it.transmission || '?') + (it.__why ? ' → écartée : ' + it.__why : '')); });
       if (d.url) L.push('  adresse : ' + d.url);
       if (d.len !== undefined) L.push('  page : ' + d.len + ' car. · JSON __NEXT_DATA__ : ' + (d.nextData ? 'oui' : 'non') + ' · articles : ' + d.articles + ' · annonces lues : ' + d.found);
       if (d.hint) L.push('  structure : ' + d.hint);
@@ -2131,43 +2131,44 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       tol: { finish: t.finish, body: t.body, year: tolNum(t.year, 1), km: tolNum(t.km, 20000), power: tolNum(t.power, 0), disp: t.disp, fuel: t.fuel, gearbox: t.gearbox, doors: t.doors, seats: t.seats, unknown: t.unknown, widen: t.widen !== 'no' } };
   }
   /* Renvoie 'exact' | 'proche' | 'large' | null pour une annonce brute de l'acteur. */
+  function rej(w, it) { if (it) it.__why = w; return null; }
   function apLevel(it, q, avail) {
     var T = q.tol, unk = 0;
     var price = Number(it.price_eur), km = Number(it.mileage_km), yr = Number(it.year) || (/(\d{4})/.exec(String(it.first_registration || '')) || [])[1] * 1;
-    if (!isFinite(price) || price < 300 || !isFinite(km) || !isFinite(yr)) return null;
-    if (q.fuel && T.fuel === 'strict') { var f = apFuel(it.fuel); if (f) { if (f !== q.fuel) return null; } else unk++; }
-    if (q.gear && T.gearbox === 'strict') { var g = apGear(it.transmission); if (g) { if (g !== q.gear) return null; } else unk++; }
+    if (!isFinite(price) || price < 300 || !isFinite(km) || !isFinite(yr)) return rej('prix, km ou année absents', it);
+    if (q.fuel && T.fuel === 'strict') { var f = apFuel(it.fuel); if (f) { if (f !== q.fuel) return rej('énergie différente', it); } else unk++; }
+    if (q.gear && T.gearbox === 'strict') { var g = apGear(it.transmission); if (g) { if (g !== q.gear) return rej('boîte différente', it); } else unk++; }
     if (q.power && T.power !== null) {
       var hp = Number(it.power_hp) || (Number(it.power_kw) ? Number(it.power_kw) * 1.341 : NaN);
-      if (isFinite(hp)) { if (Math.abs(hp - q.power) > Math.max(3, T.power / 100 * q.power)) return null; } else unk++;
+      if (isFinite(hp)) { if (Math.abs(hp - q.power) > Math.max(3, T.power / 100 * q.power)) return rej('puissance différente', it); } else unk++;
     }
     var txt = (String(it.title || '') + ' ' + String(it.variant || '') + ' ' + String(it.model_group || '')).toLowerCase();
     var ntxt = normTxt(txt + ' ' + String(it.make || '') + ' ' + String(it.model || ''));
     if (it.__src && it.__src.checkModel) {
-      if (q.nmake && ntxt && !(q.nmakes || [q.nmake]).some(function (m) { return m && ntxt.indexOf(m) >= 0; }) && !(q.nmake === 'volkswagen' && /(^|[^a-z])vw([^a-z]|$)/.test(txt))) return null;
-      if (q.nmodel && ntxt) { var im = normTxt(it.model || ''); if (!(ntxt.indexOf(q.nmodel) >= 0 || (im && (im.indexOf(q.nmodel) >= 0 || q.nmodel.indexOf(im) >= 0)))) return null; } else if (q.nmodel) unk++;
+      if (q.nmake && ntxt && !(q.nmakes || [q.nmake]).some(function (m) { return m && ntxt.indexOf(m) >= 0; }) && !(q.nmake === 'volkswagen' && /(^|[^a-z])vw([^a-z]|$)/.test(txt))) return rej('marque différente', it);
+      if (q.nmodel && ntxt) { var im = normTxt(it.model || ''); if (!(ntxt.indexOf(q.nmodel) >= 0 || (im && (im.indexOf(q.nmodel) >= 0 || q.nmodel.indexOf(im) >= 0)))) return rej('modèle absent du titre', it); } else if (q.nmodel) unk++;
     }
     if (q.finish && T.finish === 'strict') { if (ntxt.indexOf(q.finish) < 0) unk++; }
-    if (q.body && T.body === 'strict') { var bf = bodyFam(it.body); if (bf) { if (bf !== q.body) return null; } else unk++; }
-    if (q.sellerPref) { var st0 = /deal|pro|händler|handler|commerc|profession/i.test(it.seller_type || '') ? 'pro' : (/priv|part/i.test(it.seller_type || '') ? 'part' : ''); if (st0) { if (st0 !== q.sellerPref) return null; } else unk++; }
+    if (q.body && T.body === 'strict') { var bf = bodyFam(it.body); if (bf) { if (bf !== q.body) return rej('carrosserie différente', it); } else unk++; }
+    if (q.sellerPref) { var st0 = /deal|pro|händler|handler|commerc|profession/i.test(it.seller_type || '') ? 'pro' : (/priv|part/i.test(it.seller_type || '') ? 'part' : ''); if (st0) { if (st0 !== q.sellerPref) return rej('année ou kilométrage hors tolérance', it); } else unk++; }
     if (q.litres && T.disp !== 'any') {
       var L = Number(it.engine_cc) ? Math.round(Number(it.engine_cc) / 100) / 10 : litres(txt);
-      if (L !== null && isFinite(L)) { if (Math.abs(L - q.litres) > (T.disp === 'near' ? 0.25 : 0.05)) return null; } else unk++;
+      if (L !== null && isFinite(L)) { if (Math.abs(L - q.litres) > (T.disp === 'near' ? 0.25 : 0.05)) return rej('cylindrée différente', it); } else unk++;
     }
     if (q.fam.length && T.disp === 'exact') {
       var present = FAMILIES.filter(function (x) { return new RegExp('\\b' + x + '\\b', 'i').test(txt); });
-      if (present.length) { if (!present.some(function (x) { return q.fam.indexOf(x) >= 0; })) return null; } else unk++;
+      if (present.length) { if (!present.some(function (x) { return q.fam.indexOf(x) >= 0; })) return rej('finition différente', it); } else unk++;
     }
     [['doors', 'doors'], ['seats', 'seats']].forEach(function () {});
     if (avail.doors && q.doors && T.doors === 'strict') { var d = Number(it.doors); if (isFinite(d) && d) { if (d !== q.doors) unk = -1e9; } else unk++; }
     if (avail.seats && q.seats && T.seats === 'strict') { var s = Number(it.seats); if (isFinite(s) && s) { if (s !== q.seats) unk = -1e9; } else unk++; }
-    if (unk < -1e8) return null;
-    if (unk > 0 && T.unknown === 'reject') return null;
+    if (unk < -1e8) return rej('année ou kilométrage hors tolérance', it);
+    if (unk > 0 && T.unknown === 'reject') return rej('information manquante refusée par vos réglages', it);
     var dy = Math.abs(yr - q.year), dk = Math.abs(km - q.km);
     var inY = dy <= T.year, inK = T.km === null || dk <= T.km;
     if (inY && inK) return unk ? 'proche' : 'exact';
     var inY2 = dy <= T.year + 1, inK2 = T.km === null || dk <= T.km * 1.5;
-    return inY2 && inK2 ? 'large' : null;
+    return inY2 && inK2 ? 'large' : rej('année ou kilométrage hors tolérance', it);
   }
   function apSelect(items, q) {
     var avail = { doors: items.some(function (i) { return i.doors; }), seats: items.some(function (i) { return i.seats; }) };
@@ -2372,7 +2373,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   function extDetected() { try { if (tab === 'vehicule' && !(document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) renderTab(true); } catch (e) { /* ignoré */ } }
   function extFetch(url) {
     return new Promise(function (res, rej) {
-      var id = 'f' + (++ext.n), to = setTimeout(function () { delete ext.pend[id]; var e = new Error('Délai dépassé (extension)'); e.code = 'delai'; rej(e); }, 40000);
+      var id = 'f' + (++ext.n), to = setTimeout(function () { delete ext.pend[id]; var e = new Error('Délai dépassé (extension)'); e.code = 'delai'; rej(e); }, 70000);
       ext.pend[id] = function (d) {
         clearTimeout(to);
         if (!d.ok) { var e1 = new Error('Extension : ' + (d.error || 'échec')); e1.code = d.error === 'hote' ? 'acces' : 'reseau'; return rej(e1); }
@@ -2515,12 +2516,12 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     function worker() {
       if (idx >= jobs.length) return Promise.resolve();
       var src = jobs[idx++]; prog[src.id] = 'run'; tick();
-      var guard = new Promise(function (_, rej) { setTimeout(function () { var e = new Error('Délai dépassé'); e.code = 'delai'; rej(e); }, 75000); });
+      var guard = new Promise(function (_, rej) { setTimeout(function () { var e = new Error('Délai dépassé'); e.code = 'delai'; rej(e); }, 90000); });
       return Promise.race([relayCallOne(src, q), guard]).then(function (arr) {
         arr.forEach(function (it) { it.__src = src; all.push(it); });
         prog[src.id] = arr.length ? 'ok' : 'vide';
         auto.health[src.id] = { f: arr.length ? 0 : ((auto.health[src.id] || {}).f || 0) + 0 };
-        rep.push({ name: src.name, id: src.id, status: arr.length ? 'ok' : 'vide', kept: arr.length, sample: arr.slice(0, 3), message: arr.length ? '' : 'aucune annonce lue pour ce modèle', diag: arr.length ? null : src.__diag });
+        rep.push({ name: src.name, id: src.id, status: arr.length ? 'ok' : 'vide', kept: arr.length, raw: arr.length, sample: arr.slice(0, 3), message: arr.length ? '' : 'aucune annonce lue pour ce modèle', diag: arr.length ? null : src.__diag });
       }).catch(function (err) {
         prog[src.id] = 'ko';
         var f = ((auto.health[src.id] || {}).f || 0) + 1; auto.health[src.id] = { f: f };

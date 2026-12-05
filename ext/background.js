@@ -16,7 +16,7 @@ chrome.runtime.onMessage.addListener(function (m, sender, send) {
   if (m.type === 'ping') { send({ ok: true, version: 1, hosts: HOSTS }); return; }
   if (m.type === 'fetch') {
     if (!allowed(m.url)) { send({ ok: false, status: 0, error: 'hote' }); return; }
-    var ctrl = new AbortController(), to = setTimeout(function () { ctrl.abort(); }, 30000);
+    var ctrl = new AbortController(), to = setTimeout(function () { ctrl.abort(); }, 60000);
     fetch(m.url, { credentials: 'include', redirect: 'follow', signal: ctrl.signal, headers: { 'Accept': 'text/html,application/json;q=0.9,*/*;q=0.8', 'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8' } })
       .then(function (r) { return r.text().then(function (t) { clearTimeout(to); send({ ok: true, status: r.status, text: t.slice(0, 4000000) }); }); })
       .catch(function (e) { clearTimeout(to); send({ ok: false, status: 0, error: String((e && e.name) || e) }); });
