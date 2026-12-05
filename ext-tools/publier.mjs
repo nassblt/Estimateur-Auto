@@ -25,5 +25,5 @@ const f = await fetch(best.file.url, { headers: auth, redirect: 'follow' });
 if (!f.ok) throw new Error('téléchargement : HTTP ' + f.status);
 mkdirSync('ext-pub', { recursive: true });
 writeFileSync('ext-pub/estimateur-auto.xpi', Buffer.from(await f.arrayBuffer()));
-writeFileSync('ext-pub/updates.json', JSON.stringify({ addons: { 'estimateur-auto@nassblt.github.io': { updates: [{ version: best.version, update_link: 'https://nassblt.github.io/ext-pub/estimateur-auto.xpi' }] } } }, null, 1) + '\n');
+writeFileSync('ext-pub/updates.json', JSON.stringify({ addons: { 'estimateur-auto@nassblt.github.io': { updates: [{ version: best.version, update_link: 'https://nassblt.github.io/Estimateur-Auto/ext-pub/estimateur-auto.xpi' }] } } }, null, 1) + '\n');
 console.log('publié', best.version);

@@ -33,7 +33,7 @@ jobs:
           mkdir -p ext-pub
           cp out/*.xpi ext-pub/estimateur-auto.xpi
           cat > ext-pub/updates.json <<JSON
-          {"addons":{"estimateur-auto@nassblt.github.io":{"updates":[{"version":"$V","update_link":"https://nassblt.github.io/ext-pub/estimateur-auto.xpi"}]}}}
+          {"addons":{"estimateur-auto@nassblt.github.io":{"updates":[{"version":"$V","update_link":"https://nassblt.github.io/Estimateur-Auto/ext-pub/estimateur-auto.xpi"}]}}}
           JSON
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
