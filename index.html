@@ -2031,7 +2031,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
 
 
 
-  var STATUS_CLS = { ok: 'good', vide: 'warn', bloque: 'bad', introuvable: 'warn', erreur: 'bad', delai: 'warn', pause: 'warn' };
+  var STATUS_CLS = { ok: 'good', hors: 'warn', vide: 'warn', bloque: 'bad', introuvable: 'warn', erreur: 'bad', delai: 'warn', pause: 'warn' };
   /* Diagnostic copiable : tout ce qu'il faut pour voir la réalité de chaque marché (sans clé ni adresse du relais) */
   function diagText(rep, sel) {
     var v = state.v || {}, L = [];
@@ -2043,7 +2043,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     L.push('');
     rep.forEach(function (r) {
       var d = r.diag || {};
-      L.push('[' + r.name + '] ' + r.status + ' · ' + (r.kept || 0) + ' retenue(s) · ' + (r.message || ''));
+      L.push('[' + r.name + '] ' + r.status + ' · lues : ' + (r.kept || 0) + ' · retenues : ' + (r.retained || 0) + ' · ' + (r.message || ''));
+      (r.sample || []).forEach(function (it) { L.push('  ex. : ' + it.price_eur + ' € · ' + it.mileage_km + ' km · ' + it.year + ' · ' + (it.fuel || '?') + ' · ' + (it.power_hp ? Math.round(it.power_hp) + ' ch' : '?') + ' · ' + (it.transmission || '?')); });
       if (d.url) L.push('  adresse : ' + d.url);
       if (d.len !== undefined) L.push('  page : ' + d.len + ' car. · JSON __NEXT_DATA__ : ' + (d.nextData ? 'oui' : 'non') + ' · articles : ' + d.articles + ' · annonces lues : ' + d.found);
       if (d.hint) L.push('  structure : ' + d.hint);
@@ -2478,7 +2479,6 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     P('paruvendu', 'France', 'ParuVendu (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.paruvendu.fr/a/voiture-occasion/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?p=' + pg : ''); }),
     P('capcar', 'France', 'CapCar (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.capcar.fr/voiture-occasion/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?page=' + pg : ''); }),
     P('annoncesauto', 'France', 'Annonces Automobile (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.annonces-automobile.com/l-bm/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    P('vivastreet', 'France', 'Vivastreet (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.vivastreet.com/voitures-occasion/france/?q=' + enc(q.make + ' ' + q.model) + (pg > 1 ? '&page=' + pg : ''); }),
     K(S('2ememain', 'Belgique', '2ememain (Belgique)', 'BE', 'lu', lrpRelay('2ememain.be')), ['car', 'util'])
   ];
   var KEY_H = 'estimauto.v1.health';
@@ -2520,7 +2520,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
         arr.forEach(function (it) { it.__src = src; all.push(it); });
         prog[src.id] = arr.length ? 'ok' : 'vide';
         auto.health[src.id] = { f: arr.length ? 0 : ((auto.health[src.id] || {}).f || 0) + 0 };
-        rep.push({ name: src.name, id: src.id, status: arr.length ? 'ok' : 'vide', kept: arr.length, message: arr.length ? '' : 'aucune annonce lue pour ce modèle', diag: arr.length ? null : src.__diag });
+        rep.push({ name: src.name, id: src.id, status: arr.length ? 'ok' : 'vide', kept: arr.length, sample: arr.slice(0, 3), message: arr.length ? '' : 'aucune annonce lue pour ce modèle', diag: arr.length ? null : src.__diag });
       }).catch(function (err) {
         prog[src.id] = 'ko';
         var f = ((auto.health[src.id] || {}).f || 0) + 1; auto.health[src.id] = { f: f };
@@ -2567,6 +2567,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       var head = n >= 3
         ? '<div class="note ' + (sel.used === 'large' ? 'warn' : 'good') + '"><b>' + n + ' annonce(s) retenue(s) sur ' + nOk + ' marché(s) en ' + Math.round((Date.now() - t0) / 1000) + ' s.</b> ' + esc(sel.message) + ' ' + esc(tolTxt) + (skipped.length ? ' <span class="muted">(' + skipped.join(' et ') + ' : non fournis par la source, non vérifiés)</span>' : '') + ' Le calcul est fait : ouverture du résultat…</div>'
         : '<div class="note warn"><b>' + n + ' annonce(s) seulement.</b> ' + esc(sel.message) + ' Il en faut au moins 3 : ajoutez des marchés, assouplissez les tolérances, ou vérifiez marque et modèle.</div>';
+      var keptBy = {}; sel.list.forEach(function (it) { keptBy[it.__src.id] = (keptBy[it.__src.id] || 0) + 1; });
+      rep.forEach(function (r) { if (r.status === 'ok') { r.retained = keptBy[r.id] || 0; if (!r.retained) { r.status = 'hors'; r.message = r.kept + ' annonce(s) lue(s), aucune ne correspond aux critères (km, année, énergie, modèle…)'; } else r.message = r.retained + ' retenue(s) sur ' + r.kept + ' lue(s)'; } });
       auto.diag = diagText(rep, sel);
       auto.out = head + reportHtml(rep) + '<div class="row" style="margin-top:10px"><button type="button" class="btn sec sm" data-act="copy-diag">Copier le diagnostic (à m\'envoyer)</button></div>'; renderSummary();
       if (n >= 3) { renderTab(true); setTimeout(function () { goto('resultat'); }, 900); } else renderTab(true);
