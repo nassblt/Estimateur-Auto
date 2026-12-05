@@ -1827,6 +1827,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     renderPlate();
     var el = $('#detect'); if (el) el.innerHTML = detectHtml();
     if (d.type === 'plate-nl' && d.valid && rdwLast !== d.compact) rdwLookup(d.compact);
+    if (d.type === 'plate' && d.valid && auto.relayUrl) { var pc = String(d.formatted || '').replace(/[^A-Z0-9]/g, ''); if (pc && apiLast !== pc) plateApiLookup(pc); }
   }
 
   document.addEventListener('input', function (e) {
@@ -1955,6 +1956,43 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       show('<div class="note good"><b>Registre néerlandais RDW (gratuit).</b> Fiche complétée : ' + (filled.length ? esc(filled.join(', ')) : 'rien de nouveau (champs déjà remplis)') + '. Saisissez le kilométrage lu au compteur.</div><dl class="kv">' + m.info.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>');
       var b2 = $('#online'); if (b2) b2.innerHTML = rdwInfo.html;
     }).catch(function (err) { rdwLast = ''; show('<div class="note warn">Registre RDW indisponible (' + esc(err && err.name === 'AbortError' ? 'délai dépassé' : 'réseau bloqué ou service hors ligne') + '). Renseignez les champs à la main.</div>'); });
+  }
+  /* Plaque française : registre via le relais (clé gardée sur le serveur, jamais dans l'app) */
+  var apiLast = '';
+  function apiTitle(x) { return String(x || '').trim().toLowerCase().replace(/(^|[ \-])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\b(Ii+|Iv|Vi*|Ix|X)\b/g, function (m) { return m.toUpperCase(); }); }
+  function plateApiMap(d) {
+    d = d || {};
+    var fill = {}, en = String(d.energieNGC || '').toUpperCase(), b = String(d.boite_vitesse || '').toUpperCase(), g = String(d.genreVCGNGC || '').toUpperCase();
+    var energy = /HYBRID.*RECHARG|RECHARG|PLUG/.test(en) ? 'Hybride rechargeable' : /HYBRID/.test(en) ? 'Hybride' : /GPL|G\.P\.L|GAZ|BIO|ETHANOL|FLEX|HYDRO/.test(en) ? 'GPL / autre' : /ELECTRI|ÉLEC|ELEC/.test(en) ? 'Électrique' : /DIESEL|GAZOLE/.test(en) ? 'Diesel' : /ESS/.test(en) ? 'Essence' : '';
+    if (energy) fill.energy = energy;
+    if (b === 'M') fill.gearbox = 'Manuelle'; else if (b === 'A') fill.gearbox = 'Automatique';
+    var y = /(\d{4})/.exec(String(d.date1erCir_us || '')); if (y) fill.year = y[1];
+    var mo = /^\d{4}-(\d{2})/.exec(String(d.date1erCir_us || '')); if (mo) fill.month = String(Number(mo[1]));
+    if (d.marque) fill.make = canonMake(apiTitle(d.marque));
+    if (d.modele) fill.model = apiTitle(d.modele);
+    var pw = /(\d+)\s*CH/i.exec(String(d.puisFiscReelCH || '')); if (pw) fill.power = pw[1];
+    if (d.puisFisc) fill.cv = String(d.puisFisc).replace(/\D/g, '');
+    if (d.nb_portes) fill.doors = String(d.nb_portes).replace(/\D/g, '');
+    if (d.nr_passagers) fill.seats = String(d.nr_passagers).replace(/\D/g, '');
+    if (d.carrosserieCG) fill.body = apiTitle(d.carrosserieCG);
+    if (g === 'VP') fill.kind = 'car'; else if (g === 'VU' || g === 'CTTE') fill.kind = 'util';
+    if (d.vin) fill.vin = String(d.vin).toUpperCase();
+    var info = [['Source', 'Registre des véhicules via API plaque (payant)'], ['Version constructeur', d.sra_commercial || ''], ['Cylindrée', d.ccm || ''], ['Code moteur', d.code_moteur || ''], ['CO2', d.co2 ? d.co2 + ' g/km' : ''], ['Requêtes restantes', d.nbr_req_restants !== undefined ? String(d.nbr_req_restants) : '']].filter(function (x) { return x[1]; });
+    return { fill: fill, info: info };
+  }
+  function plateApiLookup(c) {
+    apiLast = c;
+    if (!auto.relayUrl) return;
+    function show(html) { var b = $('#online'); if (b) b.innerHTML = html; }
+    show('<div class="note">Recherche de la plaque en cours…</div>');
+    timedFetch(auto.relayUrl + '/plaque?k=' + encodeURIComponent(auto.relayKey || '') + '&immat=' + encodeURIComponent(c), 25000).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (res) {
+      var d = res.j && res.j.data;
+      if (!res.ok || !d || d.erreur) { show('<div class="note warn">' + esc((res.j && (res.j.erreur || (d && d.erreur))) || 'Plaque introuvable ou service indisponible.') + ' Renseignez les champs à la main.</div>'); return; }
+      var m = plateApiMap(d), v = state.v, filled = [];
+      Object.keys(m.fill).forEach(function (k) { if (m.fill[k] !== undefined && m.fill[k] !== '') { v[k] = m.fill[k]; filled.push(k); } });
+      save(); renderTab(true); recompute(); renderSummary();
+      show('<div class="note good"><b>Plaque trouvée.</b> Champs remplis : ' + esc(filled.join(', ')) + '. Saisissez le kilométrage lu au compteur.</div><dl class="kv">' + m.info.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>');
+    }).catch(function (err) { apiLast = ''; show('<div class="note warn">Recherche de plaque indisponible (' + esc(err && err.name === 'AbortError' ? 'délai dépassé' : 'réseau ou relais hors ligne') + '). Renseignez les champs à la main.</div>'); });
   }
   /* Lecture d'une plaque dans un texte issu de la reconnaissance de caractères */
   function plateFromText(txt) {
@@ -2788,7 +2826,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   loadAll();
   var h0 = (location.hash || '').replace('#', '');
   if (VIEWS[h0]) tab = h0;
-  window.__est = { plateFromText: plateFromText, nlFormat: nlFormat, detectAny: detectAny, rdwMap: rdwMap, SOURCES: SOURCES, FX: FX, apQuery: apQuery };
+  window.__est = { plateApiMap: plateApiMap, plateFromText: plateFromText, nlFormat: nlFormat, detectAny: detectAny, rdwMap: rdwMap, SOURCES: SOURCES, FX: FX, apQuery: apQuery };
   applyTheme(lsGet(KEY_T) || "auto");
   renderAll(false);
   updateDetect();

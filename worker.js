@@ -47,6 +47,7 @@ async function traiter(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const u = new URL(req.url);
     if (!env.RELAY_KEY || u.searchParams.get("k") !== env.RELAY_KEY) return new Response("cle", { status: 401, headers: CORS });
+    if (u.pathname === "/plaque") return await plaque(u, env);
     let cible;
     try { cible = new URL(u.searchParams.get("url")); } catch (e) { return new Response("url", { status: 400, headers: CORS }); }
     if (cible.protocol !== "https:" || !HOTES.some((r) => r.test(cible.hostname)))
@@ -66,3 +67,15 @@ async function traiter(req, env) {
     }
 }
 
+/* Recherche d'une plaque française (API payante) : la clé reste dans le relais, jamais dans l'application. */
+async function plaque(u, env) {
+  const json = (o, status) => { const h = new Headers(CORS); h.set("Content-Type", "application/json"); return new Response(JSON.stringify(o), { status, headers: h }); };
+  if (!env.PLAQUE_TOKEN) return json({ erreur: "service plaque non activé" }, 503);
+  const immat = (u.searchParams.get("immat") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!/^[A-Z0-9]{5,9}$/.test(immat)) return json({ erreur: "plaque invalide" }, 400);
+  const api = "https://api.apiplaqueimmatriculation.com/plaque?immatriculation=" + encodeURIComponent(immat) + "&token=" + encodeURIComponent(env.PLAQUE_TOKEN) + "&pays=FR";
+  let r;
+  try { r = await fetch(api, { method: "POST", headers: { Accept: "application/json" } }); } catch (e) { return json({ erreur: "api injoignable" }, 502); }
+  const h = new Headers(CORS); h.set("Content-Type", "application/json");
+  return new Response(await r.text(), { status: r.status, headers: h });
+}
