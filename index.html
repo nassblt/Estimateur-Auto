@@ -1380,6 +1380,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     }
     if (d.type === 'plate') {
       h += '<div class="row"><span class="chip good">Plaque valide · format ' + esc(d.format) + '</span>' + '' + '</div><div id="online"></div>';
+      h += '<div class="f"><label for="platePaste">Infos trouvées pour cette plaque (collez-les ici)</label><textarea id="platePaste" rows="4" placeholder="Collez le texte affiché par le site : marque, modèle, énergie, boîte, date de mise en circulation, puissance…"></textarea><p class="hint">Les champs se remplissent dès le collage.</p></div>';
       h += '<div class="note"><b>Aucune base gratuite ne donne marque et modèle à partir d\'une plaque française</b> (les services existants exigent une clé payante). Seules les plaques néerlandaises sont lues gratuitement (registre RDW). Demandez au vendeur le VIN (case E de la carte grise) ou renseignez les champs ci-dessous. Pour l\'historique officiel (gage, opposition, kilométrage), le vendeur peut générer gratuitement un rapport <a href="https://histovec.interieur.gouv.fr/" target="_blank" rel="noopener noreferrer">HistoVec</a> avec sa carte grise.</div>';
       if (d.notes && d.notes.length) h += '<p class="hint">' + d.notes.map(esc).join(' ') + '</p>';
       return h;
@@ -1957,6 +1958,43 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       var b2 = $('#online'); if (b2) b2.innerHTML = rdwInfo.html;
     }).catch(function (err) { rdwLast = ''; show('<div class="note warn">Registre RDW indisponible (' + esc(err && err.name === 'AbortError' ? 'délai dépassé' : 'réseau bloqué ou service hors ligne') + '). Renseignez les champs à la main.</div>'); });
   }
+  /* Texte collé depuis un site de plaque : reconnaît les libellés et remplit la fiche */
+  var PASTE_KEYS = {
+    marque: 'marque', modele: 'modele', energie: 'energieNGC', carburant: 'energieNGC',
+    boite: 'boite_vitesse', boitedevitesse: 'boite_vitesse', transmission: 'boite_vitesse', boitedevitesses: 'boite_vitesse',
+    datepremieremiseencirculation: 'date1erCir_us', datedepremieremiseencirculation: 'date1erCir_us', premieremiseencirculation: 'date1erCir_us', miseencirculation: 'date1erCir_us', date1ercir: 'date1erCir_us', datedepremiereimmatriculation: 'date1erCir_us', premiereimmatriculation: 'date1erCir_us', anneemiseencirculation: 'date1erCir_us', annee: 'date1erCir_us',
+    puissancereelle: 'puisFiscReelCH', puissance: 'puisFiscReelCH', puissancereelleench: 'puisFiscReelCH', puissancefiscale: 'puisFisc', cylindree: 'ccm', carrosserie: 'carrosserieCG', typedecarrosserie: 'carrosserieCG',
+    portes: 'nb_portes', nombredeportes: 'nb_portes', places: 'nr_passagers', nombredeplaces: 'nr_passagers', vin: 'vin', numerodeserie: 'vin', numerodechassis: 'vin', genre: 'genreVCGNGC', co2: 'co2', version: 'sra_commercial', versionconstructeur: 'sra_commercial', codemoteur: 'code_moteur'
+  };
+  function parseSiteText(txt) {
+    var out = {}, t = String(txt || '').trim();
+    if (!t) return out;
+    if (t.charAt(0) === '{') { try { var j = JSON.parse(t); return (j && j.data) ? j.data : j; } catch (e) { /* texte ordinaire */ } }
+    var lines = t.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    function key(x) { return normTxt(x).replace(/^(le|la|l|du|de|des)/, ''); }
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i], m = /^([^:\t]{2,60}?)\s*[:\t]\s*(.+)$/.exec(l);
+      if (m) { var k = PASTE_KEYS[key(m[1])]; if (k && !out[k]) out[k] = m[2].trim(); continue; }
+      var k2 = PASTE_KEYS[key(l)];
+      if (k2 && !out[k2] && lines[i + 1] && !PASTE_KEYS[key(lines[i + 1])]) { out[k2] = lines[i + 1]; i++; }
+    }
+    if (out.boite_vitesse) { var bx = String(out.boite_vitesse); out.boite_vitesse = /manu|mécan|meca/i.test(bx) ? 'M' : /auto|dsg|cvt|tiptronic|robot/i.test(bx) ? 'A' : bx; }
+    if (out.puisFiscReelCH && !/ch/i.test(out.puisFiscReelCH) && /kw/i.test(out.puisFiscReelCH)) { out.puisFiscReelCH = String(Math.round(parseFloat(out.puisFiscReelCH) * 1.36)) + ' CH'; }
+    if (out.date1erCir_us) { var dd = /(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/.exec(out.date1erCir_us); if (dd) out.date1erCir_us = dd[3] + '-' + ('0' + dd[2]).slice(-2) + '-' + ('0' + dd[1]).slice(-2); }
+    return out;
+  }
+  function pastePlate() {
+    var el = document.getElementById('platePaste'); if (!el) return;
+    var d = parseSiteText(el.value), n = Object.keys(d).length;
+    if (n < 2) return;
+    var m = plateApiMap(d), v = state.v, filled = [];
+    Object.keys(m.fill).forEach(function (k) { if (m.fill[k] !== undefined && m.fill[k] !== '') { v[k] = m.fill[k]; filled.push(k); } });
+    save(); renderTab(true); recompute(); renderSummary();
+    toast('Fiche complétée : ' + filled.length + ' champ(s). Saisissez le kilométrage.');
+  }
+  var pasteT = null;
+  document.addEventListener('input', function (e) { if (e.target && e.target.id === 'platePaste') { clearTimeout(pasteT); pasteT = setTimeout(pastePlate, 350); } });
+  document.addEventListener('paste', function (e) { if (e.target && e.target.id === 'platePaste') setTimeout(pastePlate, 50); });
   /* Plaque française : registre via le relais (clé gardée sur le serveur, jamais dans l'app) */
   var apiLast = '';
   function apiTitle(x) { return String(x || '').trim().toLowerCase().replace(/(^|[ \-])(\p{L})/gu, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\b(Ii+|Iv|Vi*|Ix|X)\b/g, function (m) { return m.toUpperCase(); }); }
@@ -2826,7 +2864,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   loadAll();
   var h0 = (location.hash || '').replace('#', '');
   if (VIEWS[h0]) tab = h0;
-  window.__est = { plateApiMap: plateApiMap, plateFromText: plateFromText, nlFormat: nlFormat, detectAny: detectAny, rdwMap: rdwMap, SOURCES: SOURCES, FX: FX, apQuery: apQuery };
+  window.__est = { parseSiteText: parseSiteText, plateApiMap: plateApiMap, plateFromText: plateFromText, nlFormat: nlFormat, detectAny: detectAny, rdwMap: rdwMap, SOURCES: SOURCES, FX: FX, apQuery: apQuery };
   applyTheme(lsGet(KEY_T) || "auto");
   renderAll(false);
   updateDetect();
