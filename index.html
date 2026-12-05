@@ -2435,7 +2435,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   function curKind() { return state.v.kind === 'util' ? 'util' : 'car'; }
   function kindOk(x) { return (x.kinds || ['car']).indexOf(curKind()) >= 0; }
   var SOURCES = [
-    as24Source('FR'), as24Source('LU'),
+    as24Source('FR'),
     X('leboncoin', 'France', 'Leboncoin (France)', 'FR', 'EUR', ['car', 'util'], function (q, pg) { var y = yr(q), k = kmr(q); return 'https://www.leboncoin.fr/recherche?category=' + (q.kind === 'util' ? '5' : '2') + '&text=' + enc(q.make + ' ' + q.model) + '&regdate=' + y[0] + '-' + y[1] + (k ? '&mileage=' + k[0] + '-' + k[1] : '') + (pg > 1 ? '&page=' + pg : ''); }, 4),
     X('lacentrale', 'France', 'La Centrale (France)', 'FR', 'EUR', ['car'], function (q, pg) { var y = yr(q), k = kmr(q); return 'https://www.lacentrale.fr/listing?makesModelsCommercialNames=' + enc(q.make.toUpperCase() + ':' + q.model.toUpperCase()) + '&yearMin=' + y[0] + '&yearMax=' + y[1] + (k ? '&mileageMax=' + k[1] : '') + (pg > 1 ? '&page=' + pg : ''); }, 3),
     X('leparking', 'France', 'LeParking (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.leparking.fr/voiture-occasion/' + slug(q.make) + '-' + slug(q.model) + '.html' + (pg > 1 ? '?slider_page=' + pg : ''); }),
