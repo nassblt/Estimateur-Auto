@@ -1,0 +1,12 @@
+{
+ "addons": {
+  "estimateur-auto@nassblt.github.io": {
+   "updates": [
+    {
+     "version": "1.1.1",
+     "update_link": "https://nassblt.github.io/ext-pub/estimateur-auto.xpi"
+    }
+   ]
+  }
+ }
+}
