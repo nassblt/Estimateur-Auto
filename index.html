@@ -1961,10 +1961,10 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   /* Texte collé depuis un site de plaque : reconnaît les libellés et remplit la fiche */
   var PASTE_KEYS = {
     marque: 'marque', modele: 'modele', energie: 'energieNGC', carburant: 'energieNGC',
-    boite: 'boite_vitesse', boitedevitesse: 'boite_vitesse', transmission: 'boite_vitesse', boitedevitesses: 'boite_vitesse',
+    boite: 'boite_vitesse', boitedevitesse: 'boite_vitesse', boitedevitesses: 'boite_vitesse',
     datepremieremiseencirculation: 'date1erCir_us', datedepremieremiseencirculation: 'date1erCir_us', premieremiseencirculation: 'date1erCir_us', miseencirculation: 'date1erCir_us', date1ercir: 'date1erCir_us', datedepremiereimmatriculation: 'date1erCir_us', premiereimmatriculation: 'date1erCir_us', anneemiseencirculation: 'date1erCir_us', annee: 'date1erCir_us',
     puissancereelle: 'puisFiscReelCH', puissance: 'puisFiscReelCH', puissancereelleench: 'puisFiscReelCH', puissancefiscale: 'puisFisc', cylindree: 'ccm', carrosserie: 'carrosserieCG', typedecarrosserie: 'carrosserieCG',
-    portes: 'nb_portes', nombredeportes: 'nb_portes', places: 'nr_passagers', nombredeplaces: 'nr_passagers', vin: 'vin', numerodeserie: 'vin', numerodechassis: 'vin', genre: 'genreVCGNGC', co2: 'co2', version: 'sra_commercial', versionconstructeur: 'sra_commercial', codemoteur: 'code_moteur'
+    portes: 'nb_portes', nombredeportes: 'nb_portes', places: 'nr_passagers', nombredeplaces: 'nr_passagers', vin: 'vin', numerodeserie: 'vin', numerodechassis: 'vin', genre: 'genreVCGNGC', co2: 'co2', version: 'sra_commercial', versionconstructeur: 'sra_commercial', versioncommerciale: 'sra_commercial', codemoteur: 'code_moteur', carrosseriecg: 'carrosserieCG', energiecg: 'energieNGC', genrecg: 'genreVCGNGC', placesassises: 'nr_passagers', '1remiseencirculation': 'date1erCir_us', premierecirculation: 'date1erCir_us'
   };
   function parseSiteText(txt) {
     var out = {}, t = String(txt || '').trim();
@@ -1972,11 +1972,12 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     if (t.charAt(0) === '{') { try { var j = JSON.parse(t); return (j && j.data) ? j.data : j; } catch (e) { /* texte ordinaire */ } }
     var lines = t.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
     function key(x) { return normTxt(x).replace(/^(le|la|l|du|de|des)/, ''); }
+    function clean(x) { return String(x || '').replace(/`/g, '').trim(); }
     for (var i = 0; i < lines.length; i++) {
       var l = lines[i], m = /^([^:\t]{2,60}?)\s*[:\t]\s*(.+)$/.exec(l);
-      if (m) { var k = PASTE_KEYS[key(m[1])]; if (k && !out[k]) out[k] = m[2].trim(); continue; }
-      var k2 = PASTE_KEYS[key(l)];
-      if (k2 && !out[k2] && lines[i + 1] && !PASTE_KEYS[key(lines[i + 1])]) { out[k2] = lines[i + 1]; i++; }
+      if (m) { var raw = key(m[1]), k = PASTE_KEYS[raw]; if (k && (!out[k] || /cg$/.test(raw))) out[k] = clean(m[2]); continue; }
+      var raw2 = key(l), k2 = PASTE_KEYS[raw2];
+      if (k2 && lines[i + 1] && !PASTE_KEYS[key(lines[i + 1])] && (!out[k2] || /cg$/.test(raw2))) { out[k2] = clean(lines[i + 1]); i++; }
     }
     if (out.boite_vitesse) { var bx = String(out.boite_vitesse); out.boite_vitesse = /manu|mécan|meca/i.test(bx) ? 'M' : /auto|dsg|cvt|tiptronic|robot/i.test(bx) ? 'A' : bx; }
     if (out.puisFiscReelCH && !/ch/i.test(out.puisFiscReelCH) && /kw/i.test(out.puisFiscReelCH)) { out.puisFiscReelCH = String(Math.round(parseFloat(out.puisFiscReelCH) * 1.36)) + ' CH'; }
@@ -2010,8 +2011,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     if (d.modele) fill.model = apiTitle(d.modele);
     var pw = /(\d+)\s*CH/i.exec(String(d.puisFiscReelCH || '')); if (pw) fill.power = pw[1];
     if (d.puisFisc) fill.cv = String(d.puisFisc).replace(/\D/g, '');
-    if (d.nb_portes) fill.doors = String(d.nb_portes).replace(/\D/g, '');
-    if (d.nr_passagers) fill.seats = String(d.nr_passagers).replace(/\D/g, '');
+    if (Number(d.nb_portes) > 0) fill.doors = String(Number(d.nb_portes));
+    if (Number(d.nr_passagers) > 0) fill.seats = String(Number(d.nr_passagers));
     if (d.carrosserieCG) fill.body = apiTitle(d.carrosserieCG);
     if (g === 'VP') fill.kind = 'car'; else if (g === 'VU' || g === 'CTTE') fill.kind = 'util';
     if (d.vin) fill.vin = String(d.vin).toUpperCase();
