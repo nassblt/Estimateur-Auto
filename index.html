@@ -2016,6 +2016,26 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
 
 
   var STATUS_CLS = { ok: 'good', vide: 'warn', bloque: 'bad', introuvable: 'warn', erreur: 'bad', delai: 'warn', pause: 'warn' };
+  /* Diagnostic copiable : tout ce qu'il faut pour voir la réalité de chaque marché (sans clé ni adresse du relais) */
+  function diagText(rep, sel) {
+    var v = state.v || {}, L = [];
+    L.push('=== Diagnostic Estimateur Auto ===');
+    L.push('Date : ' + new Date().toLocaleString('fr-FR'));
+    L.push('Véhicule : ' + [v.make, v.model, v.year, v.km ? v.km + ' km' : '', v.energy, v.gearbox, v.power ? v.power + ' ch' : '', v.kind === 'util' ? 'utilitaire' : 'voiture'].filter(Boolean).join(' · '));
+    L.push('Extension navigateur : ' + (ext.ok ? 'active' : 'non détectée') + ' · relais : ' + (auto.relayUrl ? 'configuré' : 'non configuré'));
+    L.push('Annonces retenues : ' + (sel ? sel.list.length : 0) + ' · ' + (sel && sel.message ? sel.message : ''));
+    L.push('');
+    rep.forEach(function (r) {
+      var d = r.diag || {};
+      L.push('[' + r.name + '] ' + r.status + ' · ' + (r.kept || 0) + ' retenue(s) · ' + (r.message || ''));
+      if (d.url) L.push('  adresse : ' + d.url);
+      if (d.len !== undefined) L.push('  page : ' + d.len + ' car. · JSON __NEXT_DATA__ : ' + (d.nextData ? 'oui' : 'non') + ' · articles : ' + d.articles + ' · annonces lues : ' + d.found);
+      if (d.hint) L.push('  structure : ' + d.hint);
+      if (d.head) L.push('  début : ' + String(d.head).slice(0, 200));
+      if (d.err) L.push('  erreur : ' + d.err + (d.code ? ' (' + d.code + ')' : ''));
+    });
+    return L.join('\n');
+  }
   function reportHtml(rep) {
         return '<ul class="comps" style="margin-top:8px">' + rep.map(function (r) {
       var ok = r.status === 'ok';
@@ -2531,7 +2551,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       var head = n >= 3
         ? '<div class="note ' + (sel.used === 'large' ? 'warn' : 'good') + '"><b>' + n + ' annonce(s) retenue(s) sur ' + nOk + ' marché(s) en ' + Math.round((Date.now() - t0) / 1000) + ' s.</b> ' + esc(sel.message) + ' ' + esc(tolTxt) + (skipped.length ? ' <span class="muted">(' + skipped.join(' et ') + ' : non fournis par la source, non vérifiés)</span>' : '') + ' Le calcul est fait : ouverture du résultat…</div>'
         : '<div class="note warn"><b>' + n + ' annonce(s) seulement.</b> ' + esc(sel.message) + ' Il en faut au moins 3 : ajoutez des marchés, assouplissez les tolérances, ou vérifiez marque et modèle.</div>';
-      auto.out = head + reportHtml(rep); renderSummary();
+      auto.diag = diagText(rep, sel);
+      auto.out = head + reportHtml(rep) + '<div class="row" style="margin-top:10px"><button type="button" class="btn sec sm" data-act="copy-diag">Copier le diagnostic (à m\'envoyer)</button></div>'; renderSummary();
       if (n >= 3) { renderTab(true); setTimeout(function () { goto('resultat'); }, 900); } else renderTab(true);
     });
   }
@@ -2696,6 +2717,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
         case 'src-all': auto.sources = SRC_ALL.slice(); apPersist(); renderTab(true); break;
         case 'src-sure': auto.sources = SRC_SURE.slice(); apPersist(); renderTab(true); break;
         case 'src-none': auto.sources = []; apPersist(); renderTab(true); break;
+        case 'copy-diag': copyText(auto.diag || 'Aucun diagnostic : lancez d\'abord une recherche.', 'Diagnostic'); break;
         case 'src-reset': auto.health = {}; apPersist(); renderTab(true); break;
         case 'save-relay': saveRelay(); renderTab(true); break;
         case 'test-relay': testRelay(); break;
