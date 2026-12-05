@@ -39,7 +39,7 @@ for (const j of jobs) {
 const date = new Date().toISOString().slice(0, 16).replace('T', ' ');
 let md = `# Vérification des marchés (${date} UTC)\n\nVéhicule test : Peugeot 308 2019, 60 000 km, essence, manuelle.\n\n| Marché | Statut | Détail | Adresse testée |\n|---|---|---|---|\n`;
 for (const r of rows) md += `| ${r.short} | ${r.statut} | ${r.detail} | ${r.url.slice(0, 120)} |\n`;
-fs.mkdirSync('reports', { recursive: true });
-fs.writeFileSync('reports/verification.md', md);
+fs.mkdirSync('../reports', { recursive: true });
+fs.writeFileSync('../reports/verification.md', md);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
 console.log(md);
