@@ -26,7 +26,7 @@ jobs:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
-          npx --yes web-ext@8 sign --source-dir build --artifacts-dir out --channel unlisted
+          npx --yes web-ext@8 sign --source-dir build --artifacts-dir out --channel unlisted --timeout 3600000
           ls -l out
       - name: Publier le .xpi et la liste des mises à jour
         run: |
