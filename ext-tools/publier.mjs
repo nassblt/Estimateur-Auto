@@ -12,7 +12,7 @@ const body = b64(JSON.stringify({ iss: ISS, iat: now, exp: now + 60, jti: random
 const sig = createHmac('sha256', SEC).update(head + '.' + body).digest('base64url');
 const auth = { Authorization: 'JWT ' + head + '.' + body + '.' + sig };
 
-const r = await fetch(`https://addons.mozilla.org/api/v5/addons/addon/${ID}/versions/?page_size=50`, { headers: auth });
+const r = await fetch(`https://addons.mozilla.org/api/v5/addons/addon/${ID}/versions/?page_size=50&filter=all_with_unlisted`, { headers: auth });
 if (!r.ok) throw new Error('liste des versions : HTTP ' + r.status + ' ' + (await r.text()).slice(0, 300));
 const data = await r.json();
 const ok = (data.results || []).filter((v) => v.channel === 'unlisted' && v.file && v.file.status === 'public');
