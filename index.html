@@ -1964,7 +1964,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     boite: 'boite_vitesse', boitedevitesse: 'boite_vitesse', boitedevitesses: 'boite_vitesse',
     datepremieremiseencirculation: 'date1erCir_us', datedepremieremiseencirculation: 'date1erCir_us', premieremiseencirculation: 'date1erCir_us', miseencirculation: 'date1erCir_us', date1ercir: 'date1erCir_us', datedepremiereimmatriculation: 'date1erCir_us', premiereimmatriculation: 'date1erCir_us', anneemiseencirculation: 'date1erCir_us', annee: 'date1erCir_us',
     puissancereelle: 'puisFiscReelCH', puissance: 'puisFiscReelCH', puissancereelleench: 'puisFiscReelCH', puissancefiscale: 'puisFisc', cylindree: 'ccm', carrosserie: 'carrosserieCG', typedecarrosserie: 'carrosserieCG',
-    portes: 'nb_portes', nombredeportes: 'nb_portes', places: 'nr_passagers', nombredeplaces: 'nr_passagers', vin: 'vin', numerodeserie: 'vin', numerodechassis: 'vin', genre: 'genreVCGNGC', co2: 'co2', version: 'sra_commercial', versionconstructeur: 'sra_commercial', versioncommerciale: 'sra_commercial', codemoteur: 'code_moteur', carrosseriecg: 'carrosserieCG', energiecg: 'energieNGC', genrecg: 'genreVCGNGC', placesassises: 'nr_passagers', '1remiseencirculation': 'date1erCir_us', premierecirculation: 'date1erCir_us'
+    portes: 'nb_portes', nombredeportes: 'nb_portes', places: 'nr_passagers', nombredeplaces: 'nr_passagers', vin: 'vin', numerodeserie: 'vin', numerodechassis: 'vin', genre: 'genreVCGNGC', co2: 'co2', version: 'version', versionconstructeur: 'sra_commercial', versioncommerciale: 'sra_commercial', codemoteur: 'code_moteur', carrosseriecg: 'carrosserieCG', energiecg: 'energieNGC', genrecg: 'genreVCGNGC', placesassises: 'nr_passagers', '1remiseencirculation': 'date1erCir_us', premierecirculation: 'date1erCir_us'
   };
   function parseSiteText(txt) {
     var out = {}, t = String(txt || '').trim();
@@ -2014,6 +2014,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     if (Number(d.nb_portes) > 0) fill.doors = String(Number(d.nb_portes));
     if (Number(d.nr_passagers) > 0) fill.seats = String(Number(d.nr_passagers));
     if (d.carrosserieCG) fill.body = apiTitle(d.carrosserieCG);
+    var tr = String(d.sra_commercial || d.version || '').replace(/`/g, '').trim(); if (tr) fill.trim = tr;
     if (g === 'VP') fill.kind = 'car'; else if (g === 'VU' || g === 'CTTE') fill.kind = 'util';
     if (d.vin) fill.vin = String(d.vin).toUpperCase();
     var info = [['Source', 'Registre des véhicules via API plaque (payant)'], ['Version constructeur', d.sra_commercial || ''], ['Cylindrée', d.ccm || ''], ['Code moteur', d.code_moteur || ''], ['CO2', d.co2 ? d.co2 + ' g/km' : ''], ['Requêtes restantes', d.nbr_req_restants !== undefined ? String(d.nbr_req_restants) : '']].filter(function (x) { return x[1]; });
