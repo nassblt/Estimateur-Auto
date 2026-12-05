@@ -12,9 +12,14 @@ const body = b64(JSON.stringify({ iss: ISS, iat: now, exp: now + 60, jti: random
 const sig = createHmac('sha256', SEC).update(head + '.' + body).digest('base64url');
 const auth = { Authorization: 'JWT ' + head + '.' + body + '.' + sig };
 
-const r = await fetch(`https://addons.mozilla.org/api/v5/addons/addon/${ID}/versions/?page_size=50&filter=all_with_unlisted`, { headers: auth });
-if (!r.ok) throw new Error('liste des versions : HTTP ' + r.status + ' ' + (await r.text()).slice(0, 300));
-const data = await r.json();
+const url = `https://addons.mozilla.org/api/v5/addons/addon/${ID}/versions/?page_size=50&filter=all_with_unlisted`;
+let data = null, last = '';
+for (let i = 1; i <= 5 && !data; i++) {
+  const r = await fetch(url, { headers: auth });
+  if (r.ok) data = await r.json();
+  else { last = 'HTTP ' + r.status; console.log('tentative', i, last); await new Promise((res) => setTimeout(res, 20000 * i)); }
+}
+if (!data) throw new Error('liste des versions : ' + last);
 const ok = (data.results || []).filter((v) => v.channel === 'unlisted' && v.file && v.file.status === 'public');
 console.log('versions approuvées :', ok.map((v) => v.version).join(', ') || 'aucune');
 if (!ok.length) process.exit(0);
