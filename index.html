@@ -1373,7 +1373,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
 
   function detectHtml() {
     var d = detectAny(state.v.input), h = '';
-    if (d.type === 'empty') return '<p class="hint">Saisissez une plaque (française ou néerlandaise) ou un VIN de 17 caractères (case E de la carte grise). Tout reste sur votre appareil.</p>';
+    if (d.type === 'empty') return '<p class="hint">Saisissez une plaque (française ou néerlandaise) ou un VIN de 17 caractères (case E de la carte grise). Tout reste sur votre appareil.</p>' + '<div class="f"><label for="platePaste">Ou collez ici les infos d\'une plaque (texte ou JSON de l\'API)</label><textarea id="platePaste" rows="4" placeholder="Collez ici le texte ou le JSON trouvé pour la plaque…"></textarea><p class="hint">Les champs se remplissent dès le collage.</p></div>';
     if (!d.valid) return '<div class="note bad">' + (d.errors || []).map(esc).join('<br>') + '</div>';
     if (d.type === 'plate-nl') {
       return '<div class="row"><span class="chip good">Plaque néerlandaise · ' + esc(d.formatted) + '</span><button type="button" class="btn sec sm" data-act="rdw">Relire le RDW</button></div><div id="online">' + (rdwInfo && rdwInfo.compact === d.compact ? rdwInfo.html : '<p class="hint">Interrogation du registre RDW…</p>') + '</div>';
