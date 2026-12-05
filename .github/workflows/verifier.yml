@@ -1,0 +1,28 @@
+name: Vérification des marchés
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'worker.js', 'verif/**']
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: cd verif && npm install && npx playwright install --with-deps chromium
+      - run: cd verif && node check.mjs
+      - name: Enregistrer le rapport dans le dépôt
+        run: |
+          git config user.name "verification-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add reports/verification.md
+          git commit -m "Rapport de vérification des marchés [skip ci]" || echo "rien de nouveau"
+          git push || echo "push refusé"
