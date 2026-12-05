@@ -1373,14 +1373,14 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
 
   function detectHtml() {
     var d = detectAny(state.v.input), h = '';
-    if (d.type === 'empty') return '<p class="hint">Saisissez une plaque (française ou néerlandaise) ou un VIN de 17 caractères (case E de la carte grise). Tout reste sur votre appareil.</p>' + '<div class="f"><label for="platePaste">Ou collez ici les infos d\'une plaque (texte ou JSON de l\'API)</label><textarea id="platePaste" rows="4" placeholder="Collez ici le texte ou le JSON trouvé pour la plaque…"></textarea><p class="hint">Les champs se remplissent dès le collage.</p></div>';
+    if (d.type === 'empty') return '<p class="hint">Saisissez le VIN de 17 caractères (case E de la carte grise). Tout reste sur votre appareil.</p>' + '<div class="f"><label for="platePaste">Ou collez les infos de la plaque (API plaque immatriculation : texte ou JSON)</label><textarea id="platePaste" rows="4" placeholder="Collez ici le texte ou le JSON trouvé pour la plaque…"></textarea><p class="hint">Les champs se remplissent dès le collage.</p></div>';
+    if (d.type === 'plate' || d.type === 'plate-nl') return '<div class="note warn">Ce champ attend un VIN de 17 caractères. Pour une plaque, utilisez la zone ci-dessous.</div>' + '<div class="f"><label for="platePaste">Ou collez les infos de la plaque (API plaque immatriculation : texte ou JSON)</label><textarea id="platePaste" rows="4" placeholder="Collez ici le texte ou le JSON trouvé pour la plaque…"></textarea><p class="hint">Les champs se remplissent dès le collage.</p></div>';
     if (!d.valid) return '<div class="note bad">' + (d.errors || []).map(esc).join('<br>') + '</div>';
     if (d.type === 'plate-nl') {
       return '<div class="row"><span class="chip good">Plaque néerlandaise · ' + esc(d.formatted) + '</span><button type="button" class="btn sec sm" data-act="rdw">Relire le RDW</button></div><div id="online">' + (rdwInfo && rdwInfo.compact === d.compact ? rdwInfo.html : '<p class="hint">Interrogation du registre RDW…</p>') + '</div>';
     }
     if (d.type === 'plate') {
       h += '<div class="row"><span class="chip good">Plaque valide · format ' + esc(d.format) + '</span>' + '' + '</div><div id="online"></div>';
-      h += '<div class="f"><label for="platePaste">Infos trouvées pour cette plaque (collez-les ici)</label><textarea id="platePaste" rows="4" placeholder="Collez le texte affiché par le site : marque, modèle, énergie, boîte, date de mise en circulation, puissance…"></textarea><p class="hint">Les champs se remplissent dès le collage.</p></div>';
       h += '<div class="note"><b>Aucune base gratuite ne donne marque et modèle à partir d\'une plaque française</b> (les services existants exigent une clé payante). Seules les plaques néerlandaises sont lues gratuitement (registre RDW). Demandez au vendeur le VIN (case E de la carte grise) ou renseignez les champs ci-dessous. Pour l\'historique officiel (gage, opposition, kilométrage), le vendeur peut générer gratuitement un rapport <a href="https://histovec.interieur.gouv.fr/" target="_blank" rel="noopener noreferrer">HistoVec</a> avec sa carte grise.</div>';
       if (d.notes && d.notes.length) h += '<p class="hint">' + d.notes.map(esc).join(' ') + '</p>';
       return h;
@@ -1460,8 +1460,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     if (state.example) h += '<div class="card flat note warn banner"><span><b>Dossier d\'exemple.</b> Les annonces sont fictives et servent à montrer le fonctionnement.</span><span class="row"><button type="button" class="btn sm" data-act="new-dossier-now">Commencer un dossier vide</button><button type="button" class="btn sec sm" data-act="hide-example">Garder et masquer</button></span></div>';
     h += modeCard() + recentCard();
     h += '<section class="card"><div class="card-head"><h2><span class="step">2</span>Identifier le véhicule</h2></div>' +
-      '<div class="f"><label for="f-v-input">Plaque ou VIN</label><div class="row"><input class="grow" type="text" id="f-v-input" data-bind="v.input" value="' + esc(v.input) + '" placeholder="AB-123-CD ou VF1RFB00X56123456" autocapitalize="characters" spellcheck="false" autocomplete="off" style="flex:1 1 220px"><button type="button" class="btn" data-act="analyze">Analyser</button></div></div>' +
-      '<div class="row"><button type="button" class="btn sec sm" data-act="scan-plate">📷 Scanner une plaque (photo)</button><input type="file" id="plateFile" accept="image/*" capture="environment" hidden><span class="hint grow" style="align-self:center">Lecture gratuite sur votre téléphone, la photo n\'est pas envoyée.</span></div><div id="scanMsg" aria-live="polite"></div>' +
+      '<div class="f"><label for="f-v-input">VIN (17 caractères)</label><div class="row"><input class="grow" type="text" id="f-v-input" data-bind="v.input" value="' + esc(v.input) + '" placeholder="VF1RFB00X56123456" autocapitalize="characters" spellcheck="false" autocomplete="off" style="flex:1 1 220px"><button type="button" class="btn" data-act="analyze">Analyser</button></div></div>' +
       '<div id="detect" style="display:grid;gap:10px">' + detectHtml() + '</div></section>';
     h += '<section class="card"><div class="card-head"><h2><span class="step">3</span>Caractéristiques</h2><span class="hint">Marque, modèle, année et kilométrage sont indispensables.</span></div><div class="grid">' +
       field('Marque', 'v.make', { ph: 'Peugeot', list: 'dl-make' }) + field('Modèle', 'v.model', { ph: '308', list: 'dl-model' }) + field('Version / motorisation', 'v.trim', { ph: '1.2 PureTech 130' }) +
@@ -1822,13 +1821,11 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   }
   function updateDetect() {
     var d = detectAny(state.v.input);
-    state.v.plate = (d.type === 'plate' || d.type === 'plate-nl') && d.valid ? d.formatted : '';
+    state.v.plate = '';
     state.v.vin = d.type === 'vin' && d.valid ? d.vin : '';
     if (state.v.vin && state.v.vinDone !== state.v.vin) { state.v.vinDone = state.v.vin; vinAuto(d); }
     renderPlate();
     var el = $('#detect'); if (el) el.innerHTML = detectHtml();
-    if (d.type === 'plate-nl' && d.valid && rdwLast !== d.compact) rdwLookup(d.compact);
-    if (d.type === 'plate' && d.valid && auto.relayUrl) { var pc = String(d.formatted || '').replace(/[^A-Z0-9]/g, ''); if (pc && apiLast !== pc) plateApiLookup(pc); }
   }
 
   document.addEventListener('input', function (e) {
