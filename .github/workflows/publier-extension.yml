@@ -1,0 +1,27 @@
+name: Publication de l'extension approuvée
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: publier-extension
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Récupérer la version approuvée
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: node ext-tools/publier.mjs
+      - name: Enregistrer si changé
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add ext-pub
+          git diff --cached --quiet && echo "rien de nouveau" || (git commit -m "Extension approuvée publiée [skip ci]" && git push)
