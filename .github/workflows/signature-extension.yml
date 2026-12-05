@@ -1,0 +1,42 @@
+name: Signature automatique de l'extension
+on:
+  push:
+    branches: [main]
+    paths: ['ext/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: signature-extension
+jobs:
+  signer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Préparer une version datée
+        run: |
+          rm -rf build && cp -r ext build
+          V="1.1.${{ github.run_number }}"
+          node -e "const fs=require('fs');const f='build/manifest.json';const m=JSON.parse(fs.readFileSync(f,'utf8'));m.version='$V';fs.writeFileSync(f,JSON.stringify(m,null,1))"
+          echo "V=$V" >> "$GITHUB_ENV"
+      - name: Signer avec Mozilla
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          npx --yes web-ext@8 sign --source-dir build --artifacts-dir out --channel unlisted
+          ls -l out
+      - name: Publier le .xpi et la liste des mises à jour
+        run: |
+          mkdir -p ext-pub
+          cp out/*.xpi ext-pub/estimateur-auto.xpi
+          cat > ext-pub/updates.json <<JSON
+          {"addons":{"estimateur-auto@nassblt.github.io":{"updates":[{"version":"$V","update_link":"https://nassblt.github.io/ext-pub/estimateur-auto.xpi"}]}}}
+          JSON
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add ext-pub
+          git commit -m "Extension signée $V [skip ci]" || echo "rien à publier"
+          git push || echo "push impossible"

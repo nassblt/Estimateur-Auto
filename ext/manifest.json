@@ -1,0 +1,49 @@
+{
+ "manifest_version": 2,
+ "name": "Estimateur Auto",
+ "version": "1.1.0",
+ "description": "Lit les pages d'annonces françaises pour l'application Estimateur Auto, avec votre navigateur.",
+ "permissions": [
+  "https://www.autoscout24.fr/*",
+  "https://www.leboncoin.fr/*",
+  "https://www.lacentrale.fr/*",
+  "https://www.leparking.fr/*",
+  "https://www.paruvendu.fr/*",
+  "https://www.capcar.fr/*",
+  "https://www.annonces-automobile.com/*"
+ ],
+ "background": {
+  "scripts": [
+   "background.js"
+  ],
+  "persistent": false
+ },
+ "content_scripts": [
+  {
+   "matches": [
+    "https://nassblt.github.io/*"
+   ],
+   "js": [
+    "content.js"
+   ],
+   "run_at": "document_start"
+  }
+ ],
+ "icons": {
+  "48": "icon-48.png",
+  "96": "icon-96.png"
+ },
+ "browser_specific_settings": {
+  "gecko": {
+   "id": "estimateur-auto@nassblt.github.io",
+   "strict_min_version": "113.0",
+   "data_collection_permissions": {
+    "required": [
+     "none"
+    ]
+   },
+   "update_url": "https://nassblt.github.io/ext-pub/updates.json"
+  }
+ },
+ "update_url": "https://nassblt.github.io/ext-pub/updates.json"
+}
