@@ -1810,10 +1810,20 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       var an = $('#adjNote'); if (an) { var al = adjLines(state), tot = adjTotal(state); an.innerHTML = al.length ? 'Ajustement total appliqué au marché : <b>' + (tot >= 0 ? '+' : '−') + String(Math.abs(tot)).replace('.', ',') + ' %</b>' : 'Aucun ajustement : le véhicule est supposé dans la moyenne du marché.'; }
     }, 120);
   }
+  /* VIN : remplit automatiquement les cases (marque, année tout de suite, puis le reste via la base NHTSA) */
+  function vinAuto(d) {
+    var v = state.v, got = [];
+    function fill(k, val, label) { if (val && !v[k]) { v[k] = String(val); got.push(label); } }
+    if (d.maker) fill('make', canonMake(d.maker) || d.maker, 'marque');
+    if (d.modelYear && d.modelYear.likely) fill('year', d.modelYear.likely, 'année');
+    if (got.length) { save(); renderTab(true); recompute(); renderSummary(); }
+    decodeOnline();
+  }
   function updateDetect() {
     var d = detectAny(state.v.input);
     state.v.plate = (d.type === 'plate' || d.type === 'plate-nl') && d.valid ? d.formatted : '';
     state.v.vin = d.type === 'vin' && d.valid ? d.vin : '';
+    if (state.v.vin && state.v.vinDone !== state.v.vin) { state.v.vinDone = state.v.vin; vinAuto(d); }
     renderPlate();
     var el = $('#detect'); if (el) el.innerHTML = detectHtml();
     if (d.type === 'plate-nl' && d.valid && rdwLast !== d.compact) rdwLookup(d.compact);
@@ -2004,6 +2014,12 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
       var en = /PHEV/i.test(d.ElectrificationLevel || '') ? 'Hybride rechargeable' : /HEV/i.test(d.ElectrificationLevel || '') ? 'Hybride' : /diesel/i.test(d.FuelTypePrimary || '') ? 'Diesel' : /electric/i.test(d.FuelTypePrimary || '') ? 'Électrique' : /gasoline/i.test(d.FuelTypePrimary || '') ? 'Essence' : '';
       fill('energy', en, 'énergie');
       fill('gearbox', /manual/i.test(d.TransmissionStyle || '') ? 'Manuelle' : /auto|cvt|dual/i.test(d.TransmissionStyle || '') ? 'Automatique' : '', 'boîte');
+      fill('year', d.ModelYear, 'année');
+      fill('doors', d.Doors ? String(d.Doors) : '', 'portes');
+      var hp = Number(d.EngineHP) || (Number(d.EngineKW) ? Number(d.EngineKW) * 1.36 : 0); fill('power', hp ? String(Math.round(hp)) : '', 'puissance');
+      var bc = String(d.BodyClass || ''), vt = String(d.VehicleType || '') + ' ' + bc;
+      fill('body', /hatch/i.test(bc) ? 'hatch' : /sedan|saloon/i.test(bc) ? 'berline' : /wagon|estate/i.test(bc) ? 'break' : /van|minibus|mpv/i.test(bc) ? 'mono' : /coupe/i.test(bc) ? 'coupe' : /convertib|cabrio/i.test(bc) ? 'cabrio' : /sport utility|suv|crossover/i.test(bc) ? 'suv' : '', 'carrosserie');
+      if (/truck|van|pickup|bus/i.test(vt) && !v.kind) { v.kind = 'util'; filled.push('type utilitaire'); }
       save(); renderTab(true); recompute(); renderSummary();
       var b2 = $('#online'); if (b2) b2.innerHTML = '<div class="note good">Complété : ' + (filled.join(', ') || 'rien de nouveau (champs déjà remplis)') + '. Vérifiez avec la carte grise : cette base est nord-américaine.</div>';
     }).catch(function (err) {
