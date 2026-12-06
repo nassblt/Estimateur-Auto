@@ -1990,6 +1990,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     save(); renderTab(true); recompute(); renderSummary();
     toast('Fiche complétée : ' + filled.length + ' champ(s). Saisissez le kilométrage.');
   }
+  function goResults() { setTimeout(function () { var ao = document.getElementById('autoOut'); if (ao && ao.scrollIntoView) ao.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
   var pasteT = null;
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'platePaste') { clearTimeout(pasteT); pasteT = setTimeout(pastePlate, 350); } });
   document.addEventListener('paste', function (e) { if (e.target && e.target.id === 'platePaste') setTimeout(pastePlate, 50); });
@@ -2582,7 +2583,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     if (!jobs.length) { auto.out = '<div class="note bad">Aucun marché actif. Cochez des marchés, ou réactivez ceux mis en pause.</div>'; renderTab(true); return; }
     var q = apQuery(), t0 = Date.now(), all = [], rep = [], idx = 0, done = 0, prog = {};
     jobs.forEach(function (j) { prog[j.id] = 'wait'; });
-    auto.running = true; auto.progress = { jobs: jobs, st: prog, done: 0 }; auto.out = progressHtml(); renderTab(true);
+    auto.running = true; auto.progress = { jobs: jobs, st: prog, done: 0 }; auto.out = progressHtml(); renderTab(true); goResults();
     function tick() { var ao = $('#autoOut'); auto.out = progressHtml(); if (ao) ao.innerHTML = auto.out; }
     function worker() {
       if (idx >= jobs.length) return Promise.resolve();
@@ -2641,7 +2642,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
         : '<div class="note warn"><b>' + n + ' annonce(s) seulement.</b> ' + esc(sel.message) + ' Il en faut au moins 3 : ajoutez des marchés, assouplissez les tolérances, ou vérifiez marque et modèle.</div>';
       var keptBy = {}; sel.list.forEach(function (it) { keptBy[it.__src.id] = (keptBy[it.__src.id] || 0) + 1; });
       rep.forEach(function (r) { if (r.status === 'ok') { r.retained = keptBy[r.id] || 0; if (!r.retained) { r.status = 'hors'; r.message = r.kept + ' annonce(s) lue(s), aucune ne correspond aux critères (km, année, énergie, modèle…)'; } else r.message = r.retained + ' retenue(s) sur ' + r.kept + ' lue(s)'; } });
-      auto.diag = diagText(rep, sel);
+      auto.diag = diagText(rep, sel); goResults();
       auto.out = head + reportHtml(rep) + '<div class="row" style="margin-top:10px"><button type="button" class="btn sec sm" data-act="copy-diag">Copier le diagnostic (à m\'envoyer)</button></div>'; renderSummary();
       if (n >= 3) { renderTab(true); setTimeout(function () { goto('resultat'); }, 900); } else renderTab(true);
     });
