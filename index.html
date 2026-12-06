@@ -2551,8 +2551,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     as24Source('FR'),
     P('paruvendu', 'France', 'ParuVendu (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.paruvendu.fr/a/voiture-occasion/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?p=' + pg : ''); }),
     P('capcar', 'France', 'CapCar (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.capcar.fr/voiture-occasion/' + slug(q.make) + '/' + slug(q.model) + '/' + (pg > 1 ? '?page=' + pg : ''); }),
-    P('annoncesauto', 'France', 'Annonces Automobile (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.annonces-automobile.com/l-bm/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); }),
-    K(S('2ememain', 'Belgique', '2ememain (Belgique)', 'BE', 'lu', lrpRelay('2ememain.be')), ['car', 'util'])
+    P('annoncesauto', 'France', 'Annonces Automobile (France)', 'FR', 'EUR', ['car'], function (q, pg) { return 'https://www.annonces-automobile.com/l-bm/' + slug(q.make) + '/' + slug(q.model) + (pg > 1 ? '?page=' + pg : ''); })
   ];
   var KEY_H = 'estimauto.v1.health';
   var PAUSE_AFTER = 3;
