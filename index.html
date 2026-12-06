@@ -1373,8 +1373,8 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
 
   function detectHtml() {
     var d = detectAny(state.v.input), h = '';
-    if (d.type === 'empty') return '<p class="hint">Saisissez le VIN de 17 caractères (case E de la carte grise). Tout reste sur votre appareil.</p>' + '<div class="f"><label for="platePaste">Ou collez les infos de la plaque (API plaque immatriculation : texte ou JSON)</label><textarea id="platePaste" rows="4" placeholder="Collez ici le texte ou le JSON trouvé pour la plaque…"></textarea><p class="hint">Les champs se remplissent dès le collage.</p></div>';
-    if (d.type === 'plate' || d.type === 'plate-nl') return '<div class="note warn">Ce champ attend un VIN de 17 caractères. Pour une plaque, utilisez la zone ci-dessous.</div>' + '<div class="f"><label for="platePaste">Ou collez les infos de la plaque (API plaque immatriculation : texte ou JSON)</label><textarea id="platePaste" rows="4" placeholder="Collez ici le texte ou le JSON trouvé pour la plaque…"></textarea><p class="hint">Les champs se remplissent dès le collage.</p></div>';
+    if (d.type === 'empty') return '<p class="hint">Saisissez le VIN de 17 caractères (case E de la carte grise).</p>' + '<div class="f"><label for="platePaste">Ou collez les infos de la plaque (API plaque immatriculation : texte ou JSON)</label><textarea id="platePaste" rows="4" placeholder="Collez ici le texte ou le JSON trouvé pour la plaque…"></textarea></div>';
+    if (d.type === 'plate' || d.type === 'plate-nl') return '<div class="note warn">Ce champ attend un VIN de 17 caractères. Pour une plaque, utilisez la zone ci-dessous.</div>' + '<div class="f"><label for="platePaste">Ou collez les infos de la plaque (API plaque immatriculation : texte ou JSON)</label><textarea id="platePaste" rows="4" placeholder="Collez ici le texte ou le JSON trouvé pour la plaque…"></textarea></div>';
     if (!d.valid) return '<div class="note bad">' + (d.errors || []).map(esc).join('<br>') + '</div>';
     if (d.type === 'plate-nl') {
       return '<div class="row"><span class="chip good">Plaque néerlandaise · ' + esc(d.formatted) + '</span><button type="button" class="btn sec sm" data-act="rdw">Relire le RDW</button></div><div id="online">' + (rdwInfo && rdwInfo.compact === d.compact ? rdwInfo.html : '<p class="hint">Interrogation du registre RDW…</p>') + '</div>';
@@ -1420,7 +1420,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
   }
   function qualCard() {
     var BODY = [['', 'Non précisé'], ['hatch', 'Citadine / compacte'], ['berline', 'Berline'], ['break', 'Break'], ['suv', 'SUV / 4x4'], ['mono', 'Monospace'], ['coupe', 'Coupé'], ['cabrio', 'Cabriolet'], ['util', 'Utilitaire / pick-up']];
-    var h = '<section class="card"><div class="card-head"><h2><span class="step">4</span>Critères qualifiants</h2><span class="hint">Facultatifs, mais plus vous en donnez, plus c\'est précis</span></div>' +
+    var h = '<section class="card"><div class="card-head"><h2><span class="step">4</span>Critères qualifiants</h2></div>' +
       '<div class="lbl">Pour choisir les bonnes annonces</div><div class="grid">' +
       field('Finition / pack', 'v.finish', { ph: 'Allure, GT Line…', hint: 'Les annonces qui la mentionnent passent en « Exacte ».' }) +
       field('Type de véhicule', 'v.kind', { options: [['', 'Voiture'], ['util', 'Utilitaire / camionnette']] }) + field('Carrosserie', 'v.body', { options: BODY }) +
@@ -1462,7 +1462,7 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     h += '<section class="card"><div class="card-head"><h2><span class="step">2</span>Identifier le véhicule</h2></div>' +
       '<div class="f"><label for="f-v-input">VIN (17 caractères)</label><div class="row"><input class="grow" type="text" id="f-v-input" data-bind="v.input" value="' + esc(v.input) + '" placeholder="VF1RFB00X56123456" autocapitalize="characters" spellcheck="false" autocomplete="off" style="flex:1 1 220px"><button type="button" class="btn" data-act="analyze">Analyser</button></div></div>' +
       '<div id="detect" style="display:grid;gap:10px">' + detectHtml() + '</div></section>';
-    h += '<section class="card"><div class="card-head"><h2><span class="step">3</span>Caractéristiques</h2><span class="hint">Marque, modèle, année et kilométrage sont indispensables.</span></div><div class="grid">' +
+    h += '<section class="card"><div class="card-head"><h2><span class="step">3</span>Caractéristiques</h2></div><div class="grid">' +
       field('Marque', 'v.make', { ph: 'Peugeot', list: 'dl-make' }) + field('Modèle', 'v.model', { ph: '308', list: 'dl-model' }) + field('Version / motorisation', 'v.trim', { ph: '1.2 PureTech 130' }) +
       field('Énergie', 'v.energy', { options: ENERGIES }) + field('Boîte', 'v.gearbox', { options: ['', 'Manuelle', 'Automatique'] }) + field('CV fiscaux', 'v.cv', { mode: 'numeric' }) + field('Puissance réelle (ch), facultatif', 'v.power', { mode: 'numeric', ph: '130', hint: 'Affine le choix des annonces exactes.' }) +
       field('Portes (facultatif)', 'v.doors', { mode: 'numeric', ph: '5' }) + field('Places (facultatif)', 'v.seats', { mode: 'numeric', ph: '5' }) +
@@ -2652,25 +2652,23 @@ details.tol { border-radius: 14px; border-color: var(--line); background: color-
     var ICON = { wait: '·', run: '…', ok: '✓', vide: '○', ko: '✗' };
     return '<div class="prog"><div class="prog-top"><b>Recherche en cours</b><span class="num">' + p.done + ' / ' + p.jobs.length + '</span></div><div class="meter"><i style="width:' + Math.round(100 * p.done / p.jobs.length) + '%"></i></div>' +
       '<div class="prog-grid">' + p.jobs.map(function (j) { return '<span class="pg ' + p.st[j.id] + '"><i>' + ICON[p.st[j.id]] + '</i>' + esc(j.name) + '</span>'; }).join('') + '</div>' +
-      '<p class="hint">Gardez l\'application ouverte. Chaque marché est lu avec des pauses pour ne pas être bloqué.</p></div>';
+      '</div>';
   }
   function searchCard() {
     var vis = SOURCES.filter(function (x) { return kindOk(x) && (!x.ext || ext.ok); }), n = vis.length, act = activeSources(), anyP = SOURCES.some(function (x) { return paused(x.id); });
     var groups = []; vis.forEach(function (x) { if (groups.indexOf(x.group) < 0) groups.push(x.group); });
     function chip(x) {
       var on = auto.sources.indexOf(x.id) >= 0, p = paused(x.id);
-      return '<button type="button" class="src' + (on ? ' on' : '') + (p ? ' pz' : '') + '" data-act="toggle-src" data-src="' + x.id + '" aria-pressed="' + on + '"><i class="dot ' + (p ? 'pz' : x.level) + '"></i>' + esc(x.short) + '</button>';
+      return '<button type="button" class="src' + (on ? ' on' : '') + (p ? ' pz' : '') + '" data-act="toggle-src" data-src="' + x.id + '" aria-pressed="' + on + '">' + esc(x.short) + '</button>';
     }
     var rf = '<div class="f"><label for="rlUrl">Adresse de votre relais</label><input type="text" id="rlUrl" value="' + esc(auto.relayUrl) + '" placeholder="https://estimateur.votre-nom.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"></div>' +
       '<div class="f"><label for="rlKey">Mot de passe du relais</label><input type="password" id="rlKey" value="' + esc(auto.relayKey) + '" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
       '<div class="row"><button type="button" class="btn sec" data-act="save-relay">Enregistrer</button><button type="button" class="btn sec" data-act="test-relay">Tester le relais</button></div><div id="relayMsg" aria-live="polite"></div>';
-    var h = '<section class="card"><div class="card-head"><h2><span class="step">5</span>Marchés interrogés</h2><span class="hint">' + act.length + ' / ' + n + ' actifs</span></div>' +
+    var h = '<section class="card"><div class="card-head"><h2><span class="step">5</span>Marchés interrogés</h2></div>' +
       (auto.relayUrl ? '<div class="note good"><b>Relais personnel actif.</b> Lecture rapide et sans limite pratique.</div>' : '<div class="note warn"><b>Mode sans installation.</b> Lecture via des passerelles publiques gratuites : ça marche sans rien configurer, mais c\'est plus lent et certains sites répondent moins bien. Pour une fiabilité maximale, ajoutez votre relais Cloudflare gratuit (une seule fois, 10 min : voir LISEZMOI).</div>') +
       '<details class="tol"' + (auto.relayUrl ? '' : ' open') + '><summary>Relais personnel (Cloudflare, gratuit)' + (auto.relayUrl ? ' : configuré ✓' : '') + '</summary><div style="margin-top:10px;display:grid;gap:10px">' + rf + '</div></details>';
     groups.forEach(function (g) { h += '<div class="lbl">' + esc(g) + '</div><div class="srcs">' + vis.filter(function (x) { return x.group === g; }).map(chip).join('') + '</div>'; });
-    h += '<div class="legend"><span><i class="dot lu"></i>lecture confirmée</span><span><i class="dot essai"></i>à confirmer (essai)</span><span><i class="dot pz"></i>en pause</span></div>' +
-      '<div class="row"><button type="button" class="btn sec sm" data-act="src-all">Tout cocher (' + n + ')</button><button type="button" class="btn sec sm" data-act="src-sure">Confirmés (' + SRC_SURE.filter(function (id) { return kindOk(srcById(id)); }).length + ')</button><button type="button" class="btn sec sm" data-act="src-none">Aucun</button>' + (anyP ? '<button type="button" class="btn sec sm" data-act="src-reset">Réactiver les pauses</button>' : '') + '</div>' +
-      '<p class="hint"><b>Marchés choisis pour leurs vendeurs français</b> (sites français et plateformes belges ou luxembourgeoises où les Français vendent), afin de rester fiable au niveau national. <b>Coût : 0 €</b>, aucun crédit, aucune limite mensuelle. Un site qui échoue 3 fois de suite est mis en pause automatiquement (la recherche reste rapide) ; vous pouvez le réactiver.</p>';
+    h += '<div class="row"><button type="button" class="btn sec sm" data-act="src-all">Tout cocher (' + n + ')</button><button type="button" class="btn sec sm" data-act="src-sure">Confirmés (' + SRC_SURE.filter(function (id) { return kindOk(srcById(id)); }).length + ')</button><button type="button" class="btn sec sm" data-act="src-none">Aucun</button>' + (anyP ? '<button type="button" class="btn sec sm" data-act="src-reset">Réactiver les pauses</button>' : '') + '</div>';
     h += tolCard() + '<div id="autoOut" aria-live="polite">' + auto.out + '</div></section>';
     return h;
   }
